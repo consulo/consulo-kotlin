@@ -1,5 +1,25 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
+load("@community//plugins/kotlin:kotlin_test_dependencies.bzl", "all_test_dep_targets")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+filegroup(
+    name = "testData",
+    srcs = glob(["testData/**"]),
+    visibility = ["//visibility:public"],
+)
+
+jps_test(
+    name = "tests_test",
+    data = [
+        "@community//plugins/kotlin/idea/tests:testData",
+        "@community//plugins/kotlin/lombok/tests:testData",
+    ] + all_test_dep_targets,
+    tags = ["kotlin-tests"],
+    runtime_deps = [":tests_test_lib"],
+)
+
+### skip generation section `test intellij.kotlin.lombok.tests`
 
 ### auto-generated section `build intellij.kotlin.lombok.tests` start
 jvm_library(
@@ -19,6 +39,8 @@ jvm_library(
         # do not sort,
         "//plugins/kotlin:kotlin-plugin-community-main",
         "//platform/main/intellij.platform.monolith.main:monolith-main",
+        "//plugins/lombok/plugin",
+        "//community-resources:customization",
     ],
     deps = [
         # do not sort,
@@ -27,48 +49,37 @@ jvm_library(
         "//platform/core-impl",
         "//platform/lang-core",
         "//platform/projectModel-api:projectModel",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
+        "//plugins/kotlin/tests-common:common-testFramework",
         "//platform/testFramework",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/test-framework",
         "//java/testFramework",
         "//java/java-psi-api:psi",
         "//plugins/lombok",
         "//plugins/kotlin/base/testFramework",
         "//plugins/kotlin/base/plugin",
         "//java/openapi:java",
-        "//plugins/lombok:lombok-tests_test_lib",
-        "//plugins/kotlin/maven/tests:tests_test_lib",
         "//plugins/maven/testFramework",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "@lib//:kotlinc-kotlin-compiler-tests",
         "//plugins/kotlin/project-configuration",
         "//plugins/kotlin/intellij.kotlin.base.test:base-test_test_lib",
         "//plugins/kotlin/base/util",
         "//plugins/kotlin/lombok",
-        "//libraries/junit4",
         "//plugins/kotlin/gradle/gradle-java/tests.shared:tests.shared_test_lib",
         "//plugins/gradle/testFramework",
-        "//platform/external-system-impl:externalSystem-tests_test_lib",
         "//libraries/junit6",
         "//libraries/junit6-params",
         "//platform/testFramework/junit5",
+        "//plugins/lombok/testFramework",
         "//platform/scratch/plugin",
     ],
 )
 ### auto-generated section `build intellij.kotlin.lombok.tests` end
 
 ### auto-generated section `iml intellij.kotlin.lombok.tests` start
-exports_files(
-    [
-        "intellij.kotlin.lombok.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.lombok.tests",
+    resources = False,
+    target = "tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.lombok.tests` end
-
-### auto-generated section `test intellij.kotlin.lombok.tests` start
-jps_test(
-    name = "tests_test",
-    runtime_deps = [":tests_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.lombok.tests` end

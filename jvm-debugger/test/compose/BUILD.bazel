@@ -1,3 +1,4 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@community//plugins/kotlin:kotlin_test_dependencies.bzl", "all_test_dep_targets")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
@@ -9,11 +10,11 @@ jps_test(
     ] + all_test_dep_targets,
     sandbox = True,
     tags = [
-        "kotlin-jvm-debugger-tests",
+        "kotlin-compose-k2-tests",
+        "kotlin-debugger-tests",
     ],
     runtime_deps = [
         ":compose_test_lib",
-        "//:main",
     ],
 )
 
@@ -65,22 +66,22 @@ jvm_library(
         "//plugins/kotlin/base/testFramework",
         "//platform/testFramework",
         "@lib//:kotlinc-kotlin-compiler-tests",
-        "//plugins/kotlin/jvm-debugger/test/k2/testFramework:testFramework_test_lib",
-        "//plugins/kotlin/jvm-debugger/testFramework:testFramework_test_lib",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
+        "//plugins/kotlin/jvm-debugger/test/k2/testFramework",
+        "//plugins/kotlin/jvm-debugger/testFramework",
+        "//plugins/kotlin/tests-common:common-testFramework",
         "//java/openapi:java",
         "//platform/lang-core",
         "//plugins/kotlin/base/plugin",
         "//java/testFramework",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
         "//android/compose-ide-plugin",
         "//java/debugger/impl",
         "//libraries/kotlinc/compose-compiler-plugin:libraries-kotlinc-compose-compiler-plugin",
         "//android/streaming",
-        "//plugins/kotlin/tests-compose:tests-compose_test_lib",
-        "//plugins/kotlin/jvm-debugger/test/compose/testFramework:testFramework_test_lib",
+        "//plugins/kotlin/tests-compose",
+        "//plugins/kotlin/jvm-debugger/test/compose/testFramework",
         "//android/logcat/gradle",
-        "//libraries/junit4",
+        "//libraries/junit6",
+        "//platform/testFramework/junit5",
         "//plugins/groovy-scripting",
         "//platform/scratch/plugin",
     ],
@@ -88,10 +89,8 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.jvm.debugger.test.compose` end
 
 ### auto-generated section `iml intellij.kotlin.jvm.debugger.test.compose` start
-exports_files(
-    [
-        "intellij.kotlin.jvm.debugger.test.compose.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.jvm.debugger.test.compose",
+    target = "compose_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.jvm.debugger.test.compose` end

@@ -1,5 +1,13 @@
 # Code insight
 
+## Deprecated Analysis API
+
+These rules apply to each kind of code insight: intentions, inspections, quick fixes, completion, and shared utilities.
+
+- Do not add a call to a deprecated Analysis API. Use the replacement that the `@Deprecated` message names.
+- When you change code that has such a call, move it to the replacement in a separate commit.
+  Keep the old call when the replacement changes the behavior, and tell the reviewer the reason.
+
 ## Intentions
 
 Intentions are actions that a user can apply to change code, like specifying a variable type or adding an argument name, and so on.
@@ -47,7 +55,19 @@ Register the directory in `GenerateK2IntentionTests.kt` with a `model(...)` line
 - Add `<case>.kt` with `<caret>`, and `<case>.kt.after` for each case where the intention applies.
 - Use `// IS_APPLICABLE: false` for a negative case, and `// INTENTION_TEXT: <text>` for the expected text.
 
-Plan the cases before you write code. See [Test data coverage](#test-data-coverage).
+Plan the cases before you write code. See [Test data coverage](test-data-coverage.md).
+
+### Checks at a call site
+
+These rules apply to intentions and to the shared helpers in `code-insight/utils`, for example `NamedArgumentUtils`.
+Inspections and quick fixes have the same rules in their checklists.
+
+- Gate an action that produces new syntax with `languageVersionSettings.supportsFeature(LanguageFeature.X)`.
+  A shared helper must have the gate too, because each caller trusts its answer.
+  For example, a named context argument needs `LanguageFeature.ExplicitContextArguments`.
+- Compare argument types with the substituted parameters of the call, `call.signature.valueParameters` and `call.signature.contextParameters`.
+  The parameters of `call.symbol` keep the type parameters, so `String` does not match `T` in `gen<String>("")`.
+- Add a test with the feature off for each gate, and a test with a generic callee.
 
 ### `SelfTargetingIntention` and `SelfTargetingRangeIntention`
 - `startInWriteAction()`
@@ -100,11 +120,11 @@ Use the applicable base classes. They are mandatory for a new inspection.
 | Extended compiler checker, diagnostic on a `Kt…` element | `KotlinKtDiagnosticBasedInspectionBase<E, D, C>` |
 | Extended compiler checker, diagnostic on a `PsiElement` | `KotlinPsiDiagnosticBasedInspectionBase<E, D, C>` |
 
-Use `AbstractKotlinInspection` only for these cases. Write the reason in the commit message.
+Use `AbstractKotlinInspection` only for these cases. Write the reason in one sentence of the commit message body.
 - The quick fix cannot be a ModCommand. For example, it opens a dialog or starts a refactoring.
 - The inspection must report many elements from one traversal, and one element per visit does not fit.
 
-Do not use `AbstractApplicabilityBasedInspection` or `IntentionBasedInspection`. They are legacy.
+Do not use `AbstractApplicabilityBasedInspection`. It is legacy.
 
 ### Structure of an applicable inspection
 
@@ -220,7 +240,7 @@ Raise the level in a separate commit after the inspection has users and no open 
 
 ### Tests
 
-Plan the cases before you write code. See [Test data coverage](#test-data-coverage).
+Plan the cases before you write code. See [Test data coverage](test-data-coverage.md).
 
 Put the test data in `code-insight/inspections-k2/tests/testData/inspectionsLocal/<inspectionName>/`.
 The generator model for this directory is recursive, so a new subdirectory needs no change in the generator.
@@ -274,16 +294,19 @@ For each category that applies, add a negative test, a fix, or both.
 | Resolution | A call can be ambiguous or unresolved. Do not assume one successful call. Handle `null` from every resolve call. |
 | Broken code | The PSI can contain error elements. Use `typeIfSafeToResolve`, `firstOrNull`, and `?:`. Do not use `!!`, `single()`, or `error()` on data from user code. |
 | Comments and formatting | The fix keeps all comments and KDoc once. Add a test with comments inside the changed range. |
-| Names | Test names that need backticks, `this@label`, labeled lambdas, and a name that shadows another one. |
+| Names | Test names that need backticks, `this@label`, labeled lambdas, and a name that shadows another one. When the fix adds more than one declaration, each new name must differ from the other new names. See [Names](test-data-coverage.md#names). |
 | Side effects | Do not remove an expression that can have a side effect, for example a custom getter, a delegate, or a call. |
 | Declarations | Handle `expect` and `actual` declarations together. Do not report "unused" on an `expect` declaration. |
 | Compiler plugins | Take modality and visibility from the symbol, not from the PSI. The all-open and JPA plugins change them. |
 | Language features | Add a test with the feature off for each `supportsFeature` gate. |
+| Generics | Compare argument types with the substituted `call.signature` parameters, not with the `call.symbol` parameters. Test a generic callee with an explicit type argument. |
+| Written types | Test a star-projected and an `out`-projected type when the fix writes a type. Render the type of a new variable with `withShortDenotableSupertypes`. See [Types](test-data-coverage.md#types). |
 | Location | Do not report in import directives, the package directive, or injected fragments if the check is not valid there. |
 | Java interoperability | Test Java getters and setters, Java fields, and SAM conversions. |
 | Suppression | An inspection that inspects other elements in one visit must check suppression for each reported element. |
 | User intent | Do not report a name `_`, or code where the user handles the concern explicitly. |
 | Performance | Do not search indexes or references in the visitor. Compute expensive fix data only when the fix runs. |
+| Duplicate items | A compiler quick fix, an intention, or another inspection can make the same change. Share one fix class with one text, or skip the inspection on the fly. Add a quick fix test with `K2_ACTIONS_LIST`. See [Actions with the same result](test-data-coverage.md#actions-with-the-same-result). |
 
 ### Check on a real project
 
@@ -293,12 +316,12 @@ Use "Run Inspection by Name" in a development IDE.
 - Review a sample of the reported problems for false positives.
 - Apply the fix to some problems and compile the result.
 
-Write the project and the result in the commit message.
+Give the project and the result in the report to the user.
 
 ### After the change
 
 - Run `lint_files` on the changed files, if the IDE tools are available.
-- Use the `commits` skill for the commit message. Put the `KTIJ-NNNNN` issue and the `[kotlin]` tag in the subject.
+- Write the commit message as the [Kotlin plugin guide](../../../AGENTS.md#commit-messages) says.
 
 ## Quick Fixes
 
@@ -445,12 +468,13 @@ registerFactory(RemoveUnnamedPropertyFixFactory.unnamedPropertyWithImplicitIgnor
 ### Tests
 
 Plan the cases before you write code. Start from the compiler tests for the diagnostic.
-See [Test data coverage](#test-data-coverage).
+See [Test data coverage](test-data-coverage.md).
 
 Put the test data in `idea/tests/testData/quickfix/<group>/`. Use an existing group if one fits.
 - Add `<case>.kt`. Put `<caret>` on the element that has the diagnostic.
 - Put the action hint on the first line: `// "<action text>" "true"`.
   Use `"false"` for a negative test. The test then checks that the action is not available.
+  A negative test also checks the errors. If the diagnostic stays, add a `K2_AFTER_ERROR` line equal to each `K2_ERROR` line.
 - Add `<case>.kt.after` for each `"true"` case. Copy the `.kt` file and change the code to the expected result.
   The `.after` file keeps all the directives.
 - Add a `"false"` test for each case where the factory returns no fix.
@@ -514,12 +538,19 @@ For a new group, add `model("$idea/quickfix/<group>", ...)` to each applicable `
 
 Run the "Generate Kotlin Tests" run configuration, and commit each changed generated class.
 
-Run the tests from the `community` directory:
+Run the tests from the repository root:
 
 ```shell
-./tests.cmd --module intellij.kotlin.codeInsight.fixes.tests \
-  --test 'org.jetbrains.kotlin.idea.k2.codeinsight.fixes.HighLevelQuickFixTestGenerated$Nullables'
+./community/tools/bt.cmd '@community//plugins/kotlin/code-insight/fixes-k2/tests:tests_test' \
+  --filter 'org.jetbrains.kotlin.idea.k2.codeinsight.fixes.HighLevelQuickFixTestGenerated$Nullables'
 ```
+
+The runner finds a nested class only through its outer class.
+So this command runs all the tests of `HighLevelQuickFixTestGenerated`. It takes about 8 minutes.
+
+To run only one nested class, use the IDE MCP server.
+Call `execute_run_configuration` with `filePath`, the path of the generated class, and `line`, the line of the nested class declaration.
+Run one test class at a time.
 
 ### Quality checklist
 
@@ -529,11 +560,18 @@ For each category that applies, add a negative test, a fix, or both.
 | Category | What to check |
 |---|---|
 | Fix does not help | The fix must remove the diagnostic and add no new error. Check error types, existing modifiers, enum entries, generated members such as `copy`, `Unit` and `Unit?`, and smart casts. Use `KaSubtypingErrorTypePolicy.STRICT` for subtype checks. |
-| PSI forms | Test the plain, qualified, safe call, infix, nested, type reference, `when` subject, destructuring, constructor, and local forms. |
+| Type changes | The fix must keep the type of the changed expression, or change the declaration type with it. A diagnostic parameter can list more candidates than the safe ones. For example, RECEIVER_SHADOWED_BY_CONTEXT_PARAMETER matches with the star-projected receiver type, so `Box<Int>` is a candidate for `Box<String>`. Test a generic type with other type arguments. Check that a new call such as `contextOf<T>()` is not ambiguous. |
+| PSI forms | Test the plain, qualified, safe call, infix, nested, type reference, `when` subject, destructuring, constructor, and local forms. For a return value, test the `return` expression, the expression body of a function and of a getter, and an expression in parentheses. |
+| Generics | Compare argument types with the substituted `call.signature` parameters, not with the `call.symbol` parameters. Test a generic callee with an explicit type argument. |
 | Diagnostic changes | The compiler can move or split a diagnostic. Register every diagnostic class, and pin `LANGUAGE_VERSION` in tests that depend on it. |
 | Action text | The text names the real change. It is specific enough for the Fix All label. Names with backticks render correctly. |
-| Priority and duplicates | Set the priority through `Presentation`. Do not offer the same fix from two factories. Remove duplicate targets. |
+| Priority and duplicates | Set the priority through `Presentation`. Do not offer the same fix from two factories. Remove duplicate targets. An inspection or an intention with the same result as the fix shares its class and text, so the menu shows one item. Check it with `K2_ACTIONS_LIST`. See [Actions with the same result](test-data-coverage.md#actions-with-the-same-result). |
 | Fix All | Running the fix on all diagnostics in a file gives correct code. No duplicate declarations or parameters. |
+| Existing annotations | A fix that adds an annotation adds the argument to an entry that the target already has. Most annotations, such as `@OptIn`, are not repeatable. Test each target with the annotation already there. See [Annotations that the target already has](test-data-coverage.md#annotations-that-the-target-already-has). |
+| Compiler rules | An availability check that copies a compiler rule ports all of the rule. Use the upper bounds of a type parameter, and compare classes without type arguments where the compiler does so. Before you write a type check, look for a shared helper, such as `isPossiblySubTypeOf` in `typeUtils.kt`. See [Compiler rules that the action repeats](test-data-coverage.md#compiler-rules-that-the-action-repeats). |
+| Removed checks | A fix that removes a redundant check handles each form of the check, and keeps the comments of the removed part. Use `KaType.isNullable` and not `isMarkedNullable`, because a platform type can be `null`. See [Checks that the action removes](test-data-coverage.md#checks-that-the-action-removes). |
+| Annotation and modifier forms | Test `@[A]`, `@[A B]`, and an annotation between two keywords, such as `value @A class`. Delete an annotation entry with `deleteAnnotationEntry`, not with `delete()`. See [Annotation and modifier forms](test-data-coverage.md#annotation-and-modifier-forms). |
+| Required parts | Do not remove a part that a compiler rule of the declaration kind requires, such as `val` on a parameter of a value class. See [Declaration kinds](test-data-coverage.md#declaration-kinds). |
 | Session leaks | The context holds no `KaType` or `KaSymbol`. Analyze only elements of the file of the current session. |
 | Other files | Check `canRefactorElement()` before you edit another declaration. Handle a Java target explicitly. Add a multi-file test. |
 | Multiplatform | Change the `expect` declaration and all the `actual` declarations. Check that types are visible from the common module. |
@@ -544,7 +582,7 @@ For each category that applies, add a negative test, a fix, or both.
 ### After the change
 
 - Run `lint_files` on the changed files, if the IDE tools are available.
-- Use the `commits` skill for the commit message. Put the `KTIJ-NNNNN` issue and the `[kotlin]` tag in the subject.
+- Write the commit message as the [Kotlin plugin guide](../../../AGENTS.md#commit-messages) says.
 
 ### Testing actions
 
@@ -554,122 +592,8 @@ These rules apply to intentions and to quick fixes.
 
 ## Test data coverage
 
-These rules apply to inspections, quick fixes, and intentions.
-Most defects in these actions come from a code form that no test covers.
-Plan the test cases before you write the action. Then write the action until all the cases pass.
-
-### Plan the cases
-
-Write a case list before the first line of code. Use these sources in this order:
-1. The quality checklist of the action kind. Add one case for each category that applies.
-2. The compiler test data for the same diagnostic or construct. See [Reuse the compiler test data](#reuse-the-compiler-test-data).
-3. The YouTrack issues for the action. Search KTIJ for the action name. Add one regression case for each fixed issue.
-4. The old test data of the same action. A case with `// IGNORE_K2` is a K2 gap.
-   Make it pass, and remove the directive.
-5. The test data of a similar action, for example the inverse intention.
-
-Each case is one of these kinds:
-
-| Kind | File | Meaning |
-|---|---|---|
-| Positive | `<case>.kt`, and `<case>.kt.after` when the action changes code | The action is available, and the result is correct code. An inspection without a quick fix needs only `<case>.kt`. |
-| Negative | `<case>.kt` only | The action is not available. Use `PROBLEM: none`, `"false"`, or `IS_APPLICABLE: false`. |
-| Broken code | `<case>.kt` | The code has a syntax or resolve error. The action does not throw. |
-| Feature off | `<case>.kt` | A language feature or a compiler flag is off. The action is not available. |
-
-A good case list has more negative cases than positive cases.
-Each negative case states one reason in its name, for example `safeCallOnNullableNoWarn.kt`.
-
-### Reuse the compiler test data
-
-The Kotlin compiler has tests for every diagnostic in [JetBrains/kotlin](https://github.com/JetBrains/kotlin).
-These tests show the code forms where the compiler reports the diagnostic, and the forms where it does not.
-Use them for a quick fix, for a diagnostic-based inspection, and for an inspection or an intention that is close to a diagnostic.
-Both projects use the Apache 2.0 license.
-
-#### Get the test data
-
-Use a local checkout of JetBrains/kotlin next to this repository, at `../kotlin` from the repository root.
-Run `git -C ../kotlin pull` first if the checkout is older than the compiler version of the plugin.
-
-If there is no local checkout, make a sparse clone outside this repository. It takes about 15 seconds and 180 MB:
-
-```shell
-git clone -q --depth 1 --filter=blob:none --sparse https://github.com/JetBrains/kotlin.git /tmp/kotlin-compiler-testdata
-git -C /tmp/kotlin-compiler-testdata sparse-checkout set --no-cone \
-  'compiler/testData/diagnostics/' 'compiler/fir/analysis-tests/legacy-fir-tests/testData/' 'analysis/analysis-api/testData/'
-```
-
-To read one known file, use `https://raw.githubusercontent.com/JetBrains/kotlin/master/<path>`.
-
-Find the files that report a diagnostic. Run the command from the `community` directory:
-
-```shell
-./tools/rg.cmd -l '<!UNNECESSARY_SAFE_CALL[!:(,]' \
-  ../../kotlin/compiler/testData/diagnostics ../../kotlin/compiler/fir/analysis-tests/legacy-fir-tests/testData
-```
-
-The directory of a checker also holds tests without the diagnostic, for example `compiler/testData/diagnostics/tests/crv/`.
-Read these files too. They are the negative cases.
-
-#### Read the compiler format
-
-| Compiler test data | Meaning |
-|---|---|
-| `<!NAME!>code<!>` | The compiler reports `NAME` on `code`. |
-| `<!NAME("arg")!>code<!>` | The same, with the diagnostic arguments. |
-| `<!NAME1, NAME2!>code<!>` | Two diagnostics on one range. |
-| Code without markup | The compiler reports nothing. This is a negative case. |
-| `// LANGUAGE: +Feature` or `-Feature` | A language feature on or off. |
-| `// FILE: A.java` | The start of one more file in a multi-file test. |
-| `// WITH_STDLIB` | The standard library is on the classpath. |
-| `// RUN_PIPELINE_TILL`, `// ISSUE`, `// FIR_IDENTICAL` | Compiler test settings. |
-| `/* GENERATED_FIR_TAGS: ... */` | The construct kinds in the file, for example `safeCall`, `callableReference`, `whenWithSubject`. |
-| `<case>.fir.kt` | The K2 result, when it differs from `<case>.kt`. |
-| `<case>.ll.kt`, `<case>.latestLV.kt` | The result in the Analysis API or with the latest language version. |
-
-Use the `.fir.kt` file when it exists. The IDE uses K2.
-
-Use `GENERATED_FIR_TAGS` as a coverage checklist.
-Collect the tags of all the files for the diagnostic.
-Add an IDE case for each tag that changes the PSI that the action edits.
-
-#### Convert a case
-
-Do not copy a compiler file as it is. A compiler file has many diagnostics, and an IDE test checks one caret.
-For each case:
-1. Take the smallest part of the code that keeps the case. Keep the declarations that it needs.
-2. Remove all the `<!...!>` and `<!>` markup.
-3. Put `<caret>` inside the range of the diagnostic.
-4. Convert the directives with the table below.
-5. Name the file for the case, not for the compiler file. Write the compiler path in a comment only if it helps the reader.
-6. Run the test, and write the `.after` file. Check that the result compiles.
-
-| Compiler | IDE |
-|---|---|
-| `// LANGUAGE: +Feature` | `// COMPILER_ARGUMENTS: -XXLanguage:+Feature` |
-| `// WITH_STDLIB` | `// WITH_STDLIB` |
-| `// FILE: A.java` and `// FILE: B.kt` | A multi-file test, or a Java file next to the test |
-| Other errors in the code | `// K2_ERROR:` lines, or remove the code |
-| `// RUN_PIPELINE_TILL`, `// ISSUE`, `GENERATED_FIR_TAGS` | Remove |
-
-A compiler case can be wrong for the IDE action. The diagnostic can be correct, but the fix can make it worse.
-Then make it a negative case, or leave it out and write the reason in the commit message.
-
-### Review the test data
-
-The test accepts the current behavior, also a wrong one.
-Read each `.after` file as a reviewer.
-- The result compiles, or the `K2_AFTER_ERROR` lines name each error.
-- The result keeps all the comments and the formatting outside the changed range.
-- The result has the same behavior as the original code.
-- No negative case passes for a reason other than the reason in its name.
-  For example, a typo in the code can make the action unavailable.
-
-### Report the coverage
-
-In the commit message, list the checklist categories without a test, and give the reason for each.
-Do not add a test only to make the list complete.
+The test data rules for inspections, quick fixes, and intentions are in [Test data coverage](test-data-coverage.md).
+They cover the case plan, the techniques of the QA team, the reuse of the compiler test data, and the review of the test data.
 
 ## Completion
 
@@ -723,6 +647,35 @@ Test data: `community/plugins/kotlin/completion/testData/handlers/charFilter`.
 
 ### Helpful links
 IJ Refresher Course: [Completion by Peter Gromov](https://www.youtube.com/watch?v=tkHN8Dv272w&list=PLYUy7DvA-7IcZ6W2DeHnl03EqOpfb3t1R)
+
+## Parameter Info
+
+### Location
+- `fir/src/org/jetbrains/kotlin/idea/parameterInfo/`. The main handler is `KotlinHighLevelParameterInfoWithCallHandlerBase`.
+  It extends the platform `ParameterInfoHandlerWithColoredSyntax`.
+  `CallInfo` keeps the plain text of each parameter for the language server, and the HTML for the popup.
+- The candidates come from `collectCallCandidates` in `base/analysis-api/analysis-api-utils/.../resolveUtils.kt`.
+  Completion, quick fixes, and UAST also use this function. Run their tests when you change it.
+
+### Implicit `invoke`
+- In `a(1)` and `holder.a(1)`, the callee value `a` is the receiver of `invoke`.
+  The receiver value of the candidate has the callee as its expression.
+- For a value of a function type, the candidate is `FunctionN.invoke`.
+  Its first parameters are the receiver and the context parameters of the function type.
+  The call does not pass them as arguments, so Parameter Info does not show them.
+- An explicit `f.invoke("", 1)` passes the receiver as an argument. Keep all the parameters for it.
+
+### Tests
+
+Put the test data in `idea/tests/testData/parameterInfo/<group>/`.
+- `<case>.kt` has `<caret>` inside the argument list.
+- `<case>.txt` has the expected popup, one `Text: (...)` line for each candidate.
+  `<highlight>` marks the current parameter, and `<mismatched>` marks a parameter whose argument has a wrong type.
+  `Green: true` marks the candidate that the call resolves to. The popup marks it only when there are several candidates.
+- `<case>.multiline.txt` has the same popup with one parameter on each line.
+
+Two generated classes use the same test data: `FirParameterInfoTestGenerated` and `FirMultilineParameterInfoTestGenerated`.
+Run both of them.
 
 ## Line Markers or Gutter Icons
 

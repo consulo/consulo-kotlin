@@ -6,6 +6,7 @@ import com.intellij.ide.util.SuperMethodWarningUtil
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.editor.Editor
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
@@ -14,9 +15,9 @@ import com.intellij.psi.impl.light.LightElement
 import com.intellij.psi.search.SearchScope
 import com.intellij.psi.util.PsiFormatUtil
 import com.intellij.psi.util.PsiFormatUtilBase
-import com.intellij.refactoring.rename.DelegatingHeadlessRenamePsiElementProcessor
 import com.intellij.refactoring.rename.RenameJavaMethodProcessor
 import com.intellij.refactoring.rename.RenamePsiElementProcessor
+import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.kotlin.analysis.api.permissions.KaAllowAnalysisOnEdt
 import org.jetbrains.kotlin.analysis.api.permissions.allowAnalysisOnEdt
 import org.jetbrains.kotlin.analysis.api.resolution.symbols
@@ -24,18 +25,13 @@ import org.jetbrains.kotlin.analysis.api.resolution.tryResolveSymbols
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaSyntheticJavaPropertySymbol
 import org.jetbrains.kotlin.idea.KotlinLanguage
+import org.jetbrains.kotlin.idea.refactoring.rename.RenameJavaSyntheticPropertyHandler.SyntheticPropertyWrapper
 import org.jetbrains.kotlin.load.java.JvmAbi
 import org.jetbrains.kotlin.name.Name
+import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 
 class RenameJavaSyntheticPropertyHandler : AbstractReferenceSubstitutionRenameHandler() {
-    /**
-     * Renames the getter and the setter behind a Java property that Kotlin code reads as one property.
-     *
-     * It does not implement [com.intellij.refactoring.rename.HeadlessRenamePsiElementProcessor], because
-     * [substituteElementToRename] asks the user about the base method. [HeadlessProcessor] carries the
-     * headless statement, and answers that question with a default.
-     */
-    open class Processor : RenamePsiElementProcessor() {
+    class Processor : RenamePsiElementProcessor() {
         override fun prepareRenaming(element: PsiElement, newName: String, allRenames: MutableMap<PsiElement, String>, scope: SearchScope) {
             val propertyWrapper = element as? SyntheticPropertyWrapper ?: return
 
@@ -55,41 +51,19 @@ class RenameJavaSyntheticPropertyHandler : AbstractReferenceSubstitutionRenameHa
         override fun substituteElementToRename(
             element: PsiElement,
             editor: Editor?
-        ): PsiElement = substituteElementToRename(element, askUser = true)
-
-        /**
-         * The element to rename instead of [element].
-         *
-         * @param askUser false answers the base-method question with the base method, and asks nothing.
-         * A rename with no user passes false. See [HeadlessProcessor.substituteElementToRenameHeadless].
-         */
-        protected fun substituteElementToRename(element: PsiElement, askUser: Boolean): PsiElement {
-            if (element !is SyntheticPropertyWrapper) return element
-            val getter = element.getter
-            val superMethod = if (askUser) {
-                SuperMethodWarningUtil.checkSuperMethod(getter)
-            } else {
-                getter.findDeepestSuperMethods().firstOrNull() ?: getter
-            }
+        ): PsiElement {
+            if (element is SyntheticPropertyWrapper) {
+            val superMethod = SuperMethodWarningUtil.checkSuperMethod(element.getter)
             val setter = element.setter
             return SyntheticPropertyWrapper(element.manager,
                                             superMethod,
                                             setter?.let { it.findSuperMethods(superMethod.containingClass).firstOrNull() } ?: element.setter,
                                             element.name)
+            }
+            return element
         }
 
         override fun canProcessElement(element: PsiElement) = element is SyntheticPropertyWrapper
-    }
-
-    /**
-     * Renames a Java synthetic property for a caller that has no user.
-     *
-     * [Processor] does not carry the headless statement itself, because a subclass of it must not
-     * inherit the statement that it renames with no user.
-     */
-    class HeadlessProcessor : Processor(), DelegatingHeadlessRenamePsiElementProcessor {
-        override fun substituteElementToRenameHeadless(element: PsiElement): PsiElement =
-            substituteElementToRename(element, askUser = false)
     }
 
     class SyntheticPropertyWrapper(
@@ -118,18 +92,27 @@ class RenameJavaSyntheticPropertyHandler : AbstractReferenceSubstitutionRenameHa
 
     override fun getElementToRename(dataContext: DataContext): PsiElement? {
         val refExpr = getReferenceExpression(dataContext) ?: return null
-        @OptIn(KaAllowAnalysisOnEdt::class)
-        allowAnalysisOnEdt {
-            analyze(refExpr) {
-              val symbol = refExpr.tryResolveSymbols()?.symbols?.singleOrNull() as? KaSyntheticJavaPropertySymbol
-                      ?: return null
+        return findSyntheticProperty(refExpr)
+    }
+}
 
-                val getter = symbol.javaGetterSymbol.psi as? PsiMethod ?: return null
-                return SyntheticPropertyWrapper(refExpr.manager,
-                                                getter,
-                                                symbol.javaSetterSymbol?.psi as? PsiMethod,
-                                                symbol.name)
-            }
+/** @return the Java property that the Kotlin reference at [offset] of [file] reads as a property; null if there is none */
+@ApiStatus.Internal
+fun findSyntheticProperty(file: PsiFile, offset: Int): SyntheticPropertyWrapper? =
+    AbstractReferenceSubstitutionRenameHandler.getReferenceExpression(file, offset)?.let { findSyntheticProperty(it) }
+
+private fun findSyntheticProperty(refExpr: KtSimpleNameExpression): SyntheticPropertyWrapper? {
+    @OptIn(KaAllowAnalysisOnEdt::class)
+    allowAnalysisOnEdt {
+        analyze(refExpr) {
+            val symbol = refExpr.tryResolveSymbols()?.symbols?.singleOrNull() as? KaSyntheticJavaPropertySymbol
+                         ?: return null
+
+            val getter = symbol.javaGetterSymbol.psi as? PsiMethod ?: return null
+            return SyntheticPropertyWrapper(refExpr.manager,
+                                            getter,
+                                            symbol.javaSetterSymbol?.psi as? PsiMethod,
+                                            symbol.name)
         }
     }
 }

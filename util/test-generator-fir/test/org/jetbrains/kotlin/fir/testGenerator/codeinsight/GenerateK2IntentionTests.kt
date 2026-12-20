@@ -3,11 +3,11 @@ package org.jetbrains.kotlin.fir.testGenerator.codeinsight
 
 import org.jetbrains.kotlin.idea.k2.intentions.tests.AbstractSharedK2IntentionTest
 import org.jetbrains.kotlin.idea.k2.intentions.tests.AbstractK2GotoTestOrCodeActionTest
-import org.jetbrains.kotlin.idea.k2.intentions.tests.AbstractK2IntentionInInjectionTest
 import org.jetbrains.kotlin.idea.k2.intentions.tests.AbstractK2IntentionTest
 import org.jetbrains.kotlin.idea.k2.intentions.tests.AbstractK2MultiFileIntentionTest
 import org.jetbrains.kotlin.idea.k2.intentions.tests.AbstractK2MultiModuleIntentionTest
 import org.jetbrains.kotlin.testGenerator.model.GroupCategory.INTENTIONS
+import org.jetbrains.kotlin.testGenerator.model.Junit5Suite
 import org.jetbrains.kotlin.testGenerator.model.MutableTWorkspace
 import org.jetbrains.kotlin.testGenerator.model.Patterns
 import org.jetbrains.kotlin.testGenerator.model.Patterns.DIRECTORY
@@ -22,7 +22,7 @@ internal fun MutableTWorkspace.generateK2IntentionTests() {
 
     testGroup("code-insight/intentions-k2/tests", category = INTENTIONS, testDataPath = "../../..") {
         val pattern = Patterns.forRegex("^([\\w\\-_]+)\\.(kt|kts)$")
-        testClass<AbstractK2IntentionTest> {
+        testClass<AbstractK2IntentionTest>(junit5 = Junit5Suite()) {
             model("${idea}intentions/addFullQualifier", pattern = pattern)
             model("${idea}intentions/addMissingClassKeyword", pattern = pattern)
             model("${idea}intentions/addNameToArgument", pattern = pattern)
@@ -59,7 +59,6 @@ internal fun MutableTWorkspace.generateK2IntentionTests() {
             model("${idea}intentions/convertUnsafeCastCallToUnsafeCast", pattern = pattern)
             model("${idea}intentions/expandBooleanExpression", pattern = pattern)
             model("${idea}intentions/removeAllArgumentNames", pattern = pattern)
-            model("${idea}intentions/removeEmptyPrimaryConstructor", pattern = pattern)
             model("${idea}intentions/convertPropertyGetterToInitializer", pattern = pattern)
             model("${idea}intentions/convertToRawStringTemplate", pattern = pattern)
             model("${idea}intentions/toRawStringLiteral", pattern = pattern)
@@ -109,7 +108,6 @@ internal fun MutableTWorkspace.generateK2IntentionTests() {
             model("${idea}intentions/convertObjectLiteralToClass", pattern = pattern)
             model("${idea}intentions/toOrdinaryStringLiteral", pattern = pattern, isIgnored = true)
             model("${idea}intentions/declarations/convertMemberToExtension", pattern = pattern)
-            model("${idea}intentions/removeEmptyPrimaryConstructor", pattern = pattern, isIgnored = true)
             model("${idea}intentions/useWithIndex", pattern = pattern, isIgnored = true)
             model("${idea}intentions/joinDeclarationAndAssignment", pattern = pattern, isIgnored = true)
             model("${idea}intentions/convertSealedClassToEnum", pattern = pattern)
@@ -184,28 +182,28 @@ internal fun MutableTWorkspace.generateK2IntentionTests() {
             model("${idea}intentions/addParameterNameAtAllCallsites", pattern = pattern)
         }
 
-        testClass<AbstractK2IntentionInInjectionTest> {
+        testClass<AbstractK2IntentionTest>(generatedClassName = "org.jetbrains.kotlin.idea.k2.intentions.tests.K2IntentionInInjectionTestGenerated", junit5 = Junit5Suite()) {
             model("code-insight/intentions-k2/tests/testData/intentions/injected", pattern = pattern)
         }
 
-        testClass<AbstractK2MultiFileIntentionTest> {
+        testClass<AbstractK2MultiFileIntentionTest>(junit5 = Junit5Suite()) {
             model("${idea}/multiFileIntentions/moveDeclarationToSeparateFile", pattern = TEST, flatten = true)
             model("${idea}/multiFileIntentions/implementAbstractMember", pattern = TEST, flatten = true)
             model("${idea}/multiFileIntentions/convertMemberToExtension", pattern = TEST, flatten = true)
             model("${idea}/multiFileIntentions/addJvmStatic", pattern = TEST, flatten = true)
         }
 
-        testClass<AbstractK2GotoTestOrCodeActionTest> {
+        testClass<AbstractK2GotoTestOrCodeActionTest>(junit5 = Junit5Suite()) {
             model("${idea}navigation/gotoTestOrCode", pattern = Patterns.forRegex("^(.+)\\.main\\..+\$"))
         }
 
-        testClass<AbstractK2MultiModuleIntentionTest> {
+        testClass<AbstractK2MultiModuleIntentionTest>(junit5 = Junit5Suite()) {
             model("$idea/multiModuleIntention", pattern = DIRECTORY, depth = 1)
         }
     }
 
     testGroup("code-insight/intentions-k2/tests", category = INTENTIONS) {
-        testClass<AbstractSharedK2IntentionTest> {
+        testClass<AbstractSharedK2IntentionTest>(junit5 = Junit5Suite()) {
             model("intentions", pattern = Patterns.forRegex("^([\\w\\-_]+)\\.(kt|kts)$"), excludedDirectories = listOf("injected"))
         }
     }

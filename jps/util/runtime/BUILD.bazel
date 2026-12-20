@@ -1,3 +1,4 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
 load("//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
@@ -31,13 +32,22 @@ jvm_library(
         ["resources/**/*"],
     ),
     visibility = ["//visibility:public"],
-    exports = ["//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common"],
+    exports = [
+        # do not sort,
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-cli-options:libraries-kotlinc-kotlin-analysis-api-implementation-cli-options",
+    ],
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
         "//libraries/jetbrains/annotations",
         "//libraries/kotlin/reflect",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-cli-options:libraries-kotlinc-kotlin-analysis-api-implementation-cli-options",
         "//jps/model-api:model",
         "//jps/model-serialization",
         "//platform/util",
@@ -48,11 +58,9 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.jps.util.runtime` end
 
 ### auto-generated section `iml intellij.kotlin.jps.util.runtime` start
-exports_files(
-    [
-        "intellij.kotlin.jps.util.runtime.iml",
-        "resources/intellij.kotlin.jps.util.runtime.xml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.jps.util.runtime",
+    descriptors = ["resources/intellij.kotlin.jps.util.runtime.xml"],
+    target = "runtime",
 )
 ### auto-generated section `iml intellij.kotlin.jps.util.runtime` end

@@ -7,6 +7,7 @@ import org.jetbrains.kotlin.idea.k2.codeinsight.fixes.AbstractHighLevelQuickFixT
 import org.jetbrains.kotlin.idea.k2.codeinsight.fixes.AbstractHighLevelWithPostponedQuickFixMultiModuleTest
 import org.jetbrains.kotlin.idea.k2.codeinsight.fixes.AbstractK2KDocUnresolvedReferenceTest
 import org.jetbrains.kotlin.testGenerator.model.GroupCategory.QUICKFIXES
+import org.jetbrains.kotlin.testGenerator.model.Junit5Suite
 import org.jetbrains.kotlin.testGenerator.model.MutableTWorkspace
 import org.jetbrains.kotlin.testGenerator.model.Patterns
 import org.jetbrains.kotlin.testGenerator.model.Patterns.DIRECTORY
@@ -18,7 +19,7 @@ import org.jetbrains.kotlin.testGenerator.model.testGroup
 internal fun MutableTWorkspace.generateK2FixTests() {
     val idea = "idea/tests/testData/"
     testGroup("code-insight/fixes-k2/tests", category = QUICKFIXES, testDataPath = "../../..") {
-        testClass<AbstractHighLevelQuickFixTest> {
+        testClass<AbstractHighLevelQuickFixTest>(junit5 = Junit5Suite()) {
             val pattern = Patterns.forRegex("^([\\w\\-_]+)\\.kt$")
             model("$idea/quickfix/abstract", pattern = pattern)
             model("$idea/quickfix/addExclExclCall", pattern = pattern)
@@ -40,6 +41,7 @@ internal fun MutableTWorkspace.generateK2FixTests() {
             model("$idea/quickfix/addInitializer", pattern = pattern)
             model("$idea/quickfix/addInline", pattern = pattern)
             model("$idea/quickfix/addInlineToReifiedFunctionFix", pattern = pattern)
+            model("$idea/quickfix/addInlineToValueClass", pattern = pattern)
             model("$idea/quickfix/addIsToWhenCondition", pattern = pattern)
             model("$idea/quickfix/addJvmInline", pattern = pattern)
             model("$idea/quickfix/addJvmStaticAnnotation", pattern = pattern)
@@ -129,6 +131,7 @@ internal fun MutableTWorkspace.generateK2FixTests() {
             model("$idea/quickfix/makeTypeParameterReified", pattern = pattern)
             model("$idea/quickfix/makeUpperBoundNonNullable", pattern = pattern)
             model("$idea/quickfix/memberVisibilityCanBePrivate", pattern = pattern)
+            model("$idea/quickfix/mergeRepeatedAnnotation", pattern = pattern)
             model("$idea/quickfix/migration/commasInWhenWithoutArgument", pattern = pattern)
             model("$idea/quickfix/migration/missingConstructorKeyword", pattern = pattern)
             model("$idea/quickfix/migration/removeNameFromFunctionExpression", pattern = pattern)
@@ -171,6 +174,7 @@ internal fun MutableTWorkspace.generateK2FixTests() {
             model("$idea/quickfix/removeNoConstructor", pattern = pattern)
             model("$idea/quickfix/removeRedundantAssignment", pattern = pattern)
             model("$idea/quickfix/removeRedundantInitializer", pattern = pattern)
+            model("$idea/quickfix/removeRedundantJvmInline", pattern = pattern)
             model("$idea/quickfix/removeRedundantLabel", pattern = pattern)
             model("$idea/quickfix/removeRedundantSpreadOperator", pattern = pattern)
             model("$idea/quickfix/removeSingleLambdaParameter", pattern = pattern)
@@ -225,6 +229,7 @@ internal fun MutableTWorkspace.generateK2FixTests() {
             model("$idea/quickfix/useWithIndex", pattern = pattern)
             model("$idea/quickfix/variables", pattern = pattern)
             model("$idea/quickfix/when", pattern = pattern)
+            model("$idea/quickfix/willBecomeValue", pattern = pattern)
             model("$idea/quickfix/wrapArgumentWithParentheses", pattern = pattern)
             model("$idea/quickfix/wrapWhenExpressionInParentheses", pattern = pattern)
             model("$idea/quickfix/wrapWithSafeLetCall", pattern = pattern)
@@ -233,164 +238,139 @@ internal fun MutableTWorkspace.generateK2FixTests() {
             model("$idea/quickfix/replaceArrayEqualityOpWithArraysEquals", pattern = pattern)
         }
 
-        testClass<AbstractHighLevelQuickFixMultiFileTest> {
+        testClass<AbstractHighLevelQuickFixMultiFileTest>(junit5 = Junit5Suite()) {
             val pattern = Patterns.forRegex("""^(\w+)\.((before\.Main\.\w+)|(test))$""")
-            val testMethodName = "doTestWithExtraFile"
             model(
                 "$idea/quickfix/autoImports",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/typeMismatch",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/addSpreadOperatorForArrayAsVarargAfterSam",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/when",
                 pattern = pattern,
-                testMethodName = testMethodName,
+            )
+            model(
+                "$idea/quickfix/willBecomeValue",
+                pattern = pattern,
             )
             model(
                 "$idea/quickfix/specifySuperExplicitly",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/migration/conflictingExtension",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/moveToSealedParent",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/makeUpperBoundNonNullable",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/surroundWithNullCheck",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/replaceWithSafeCallForScopeFunction",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/modifiers",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/addGenericUpperBound",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/migration/javaAnnotationPositionedArguments",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/deprecatedSymbolUsage/imports",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/deprecatedSymbolUsage/classUsages/wholeProject",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/createFromUsage/createVariable",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/createFromUsage/createClass",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/createFromUsage/createSecondaryConstructor",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/deprecatedSymbolUsage",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/override/overriddenJavaAccessor",
                 pattern = pattern,
                 isRecursive = false,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/createFromUsage/createFunction",
                 pattern = pattern,
-                testMethodName = testMethodName,
                 excludedDirectories = listOf("typeArguments")
             )
             model(
                 "$idea/quickfix/memberVisibilityCanBePrivate",
-                pattern = pattern,
-                testMethodName = testMethodName
+                pattern = pattern
             )
             model(
                 "$idea/quickfix/addTypeAnnotationToValueParameter",
-                pattern = pattern,
-                testMethodName = testMethodName
+                pattern = pattern
             )
             model(
                 "$idea/quickfix/wrapWithSafeLetCall",
-                pattern = pattern,
-                testMethodName = testMethodName
+                pattern = pattern
             )
             model(
                 "$idea/quickfix/override",
-                pattern = pattern,
-                testMethodName = testMethodName
+                pattern = pattern
             )
             model(
                 "$idea/quickfix/createContextParameterFromNamedArugment/multiFile",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/contextParameter/addContextMultiFile",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
             model(
                 "$idea/quickfix/convertToAnonymousObject",
                 pattern = pattern,
-                testMethodName = testMethodName,
             )
         }
 
-        testClass<AbstractHighLevelQuickFixMultiModuleTest> {
+        testClass<AbstractHighLevelQuickFixMultiModuleTest>(junit5 = Junit5Suite()) {
             model("$idea/multiModuleQuickFix", pattern = DIRECTORY, depth = 1, excludedDirectories = listOf("addDependency"))
         }
 
-        testClass<AbstractHighLevelWithPostponedQuickFixMultiModuleTest> {
+        testClass<AbstractHighLevelWithPostponedQuickFixMultiModuleTest>(junit5 = Junit5Suite()) {
             model("$idea/multiModuleQuickFix/addDependency", pattern = DIRECTORY, isRecursive = false)
         }
     }
 
     testGroup("code-insight/fixes-k2/tests", category = QUICKFIXES, testDataPath = "../..") {
-        testClass<AbstractK2KDocUnresolvedReferenceTest> {
+        testClass<AbstractK2KDocUnresolvedReferenceTest>(junit5 = Junit5Suite()) {
             model("testData/quickFixes/kdocUnresolvedReference", pattern = KT_WITHOUT_DOTS)
         }
     }

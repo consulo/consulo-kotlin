@@ -2,12 +2,12 @@
   <!-- region Generated dependencies - run `Generate Product Layouts` to regenerate -->
   <dependencies>
     <module name="intellij.kotlin.gradle.tooling"/>
+    <module name="intellij.gradle"/>
     <module name="intellij.kotlin.base.facet"/>
     <module name="intellij.kotlin.base.plugin"/>
     <module name="intellij.kotlin.gradle.tooling.impl"/>
     <module name="intellij.kotlin.onboarding"/>
     <module name="intellij.kotlin.projectConfiguration"/>
-    <module name="intellij.libraries.kotlinc.kotlin.compiler.common"/>
     <module name="intellij.libraries.kotlinx.datetime"/>
     <module name="intellij.libraries.kotlinx.serialization.core"/>
     <module name="intellij.libraries.kotlinx.serialization.json"/>

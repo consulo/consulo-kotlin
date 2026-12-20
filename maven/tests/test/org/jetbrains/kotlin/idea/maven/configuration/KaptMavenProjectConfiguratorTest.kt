@@ -2,8 +2,15 @@
 package org.jetbrains.kotlin.idea.maven.configuration
 
 import com.intellij.maven.testFramework.fixtures.MavenVersionArguments
+import com.intellij.maven.testFramework.fixtures.testRootDisposable
+import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.project.modules
+import com.intellij.openapi.projectRoots.ProjectJdkTable
+import com.intellij.openapi.roots.ModuleRootModificationUtil
+import com.intellij.testFramework.IdeaTestUtil
 import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.runInEdtAndWait
+import com.intellij.util.lang.JavaVersion
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.kotlin.idea.compiler.configuration.IdeKotlinVersion
 import org.jetbrains.kotlin.idea.configuration.NotificationMessageCollector
@@ -33,15 +40,24 @@ class KaptMavenProjectConfiguratorTest(mavenVersion: String, modelVersion: Strin
     }
 
     override fun doTestAction(mainFile: TestFile) {
-        KotlinJavaMavenConfigurator().doInternalConfigure(
-            project,
-            IdeKotlinVersion.get(KOTLIN_VERSION),
-            project.modules.toList(),
-            NotificationMessageCollector.create(project),
-            KotlinJavaMavenConfigurator().notificationHolder(project),
-            emptyMap(),
-            emptyMap(),
-        ).build()
+        runInEdtAndWait {
+            setMockJdkForAllModules()
+            KotlinJavaMavenConfigurator().doInternalConfigure(
+                project,
+                IdeKotlinVersion.get(KOTLIN_VERSION),
+                project.modules.toList(),
+                NotificationMessageCollector.create(project),
+                KotlinJavaMavenConfigurator().notificationHolder(project),
+                emptyMap(),
+                emptyMap(),
+            ).build()
+        }
+    }
+
+    private fun setMockJdkForAllModules() {
+        val jdk = IdeaTestUtil.getMockJdk(JavaVersion.compose(17))
+        WriteAction.runAndWait<RuntimeException> { ProjectJdkTable.getInstance().addJdk(jdk, maven.testRootDisposable) }
+        project.modules.forEach { ModuleRootModificationUtil.setModuleSdk(it, jdk) }
     }
 
     companion object {

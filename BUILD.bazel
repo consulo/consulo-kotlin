@@ -1,3 +1,4 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
 
@@ -30,6 +31,7 @@ jvm_library(
     exports = [
         # do not sort,
         "//plugins/kotlin/plugin",
+        "//plugins/kotlin/basic-plugin",
         "//plugins/kotlin/base/util",
         "//plugins/kotlin/base/plugin",
         "//plugins/kotlin/base/indices",
@@ -49,6 +51,7 @@ jvm_library(
         "//plugins/kotlin/base/scripting/scripting.scratch.definition",
         "//plugins/kotlin/base/analysis-api/analysis-api-utils:kotlin-base-analysis-utils",
         "//plugins/kotlin/base/facet",
+        "//plugins/kotlin/base/facet-model",
         "//plugins/kotlin/base/code-insight",
         "//plugins/kotlin/base/jps",
         "//plugins/kotlin/base/external-build-system:kotlin-base-externalSystem",
@@ -130,6 +133,7 @@ jvm_library(
         "//plugins/kotlin/git",
         "//plugins/kotlin/run-configurations/testng",
         "//plugins/kotlin/run-configurations/junit",
+        "//plugins/kotlin/run-configurations/junit/frameworks",
         "//plugins/kotlin/grazie",
         "//plugins/kotlin/ml-completion:completion-ml",
         "//plugins/kotlin/gradle/code-insight-groovy:kotlin-gradle-codeInsight-groovy",
@@ -150,15 +154,14 @@ jvm_library(
         "//plugins/kotlin/run-configurations/jvm",
         "//plugins/kotlin/compiler-plugins/lombok/gradle",
         "//plugins/kotlin/compiler-plugins/lombok/maven",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
-        "//libraries/kotlinc/kotlin-compiler-ir:libraries-kotlinc-kotlin-compiler-ir",
         "//libraries/kotlinc/kotlin-scripting-common:libraries-kotlinc-kotlin-scripting-common",
         "//libraries/kotlinc/kotlin-scripting-compiler-impl:libraries-kotlinc-kotlin-scripting-compiler-impl",
         "//libraries/kotlinc/kotlin-scripting-jvm:libraries-kotlinc-kotlin-scripting-jvm",
-        "//libraries/kotlinc/analysis-api-platform-interface:libraries-kotlinc-analysis-api-platform-interface",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
-        "//libraries/kotlinc/analysis-api-k2:libraries-kotlinc-analysis-api-k2",
-        "//libraries/kotlinc/kotlin-compiler-fir:libraries-kotlinc-kotlin-compiler-fir",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-fir-diagnostics:libraries-kotlinc-kotlin-analysis-api-fir-diagnostics",
+        "//libraries/kotlinc/kotlin-analysis-api-platform-interface:libraries-kotlinc-kotlin-analysis-api-platform-interface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-light-classes:libraries-kotlinc-kotlin-analysis-api-implementation-light-classes",
         "//libraries/kotlinc/allopen-compiler-plugin:libraries-kotlinc-allopen-compiler-plugin",
         "//libraries/kotlinc/kotlinx-serialization-compiler-plugin:libraries-kotlinc-kotlinx-serialization-compiler-plugin",
         "//libraries/kotlinc/noarg-compiler-plugin:libraries-kotlinc-noarg-compiler-plugin",
@@ -191,6 +194,7 @@ jvm_library(
         # do not sort,
         "//platform/bootstrap",
         "//plugins/kotlin/plugin",
+        "//plugins/kotlin/basic-plugin",
         "//plugins/kotlin/base/util",
         "//plugins/kotlin/base/plugin",
         "//plugins/kotlin/base/indices",
@@ -210,6 +214,7 @@ jvm_library(
         "//plugins/kotlin/base/scripting/scripting.scratch.definition",
         "//plugins/kotlin/base/analysis-api/analysis-api-utils:kotlin-base-analysis-utils",
         "//plugins/kotlin/base/facet",
+        "//plugins/kotlin/base/facet-model",
         "//plugins/kotlin/base/code-insight",
         "//plugins/kotlin/base/jps",
         "//plugins/kotlin/base/external-build-system:kotlin-base-externalSystem",
@@ -294,6 +299,7 @@ jvm_library(
         "//plugins/kotlin/git",
         "//plugins/kotlin/run-configurations/testng",
         "//plugins/kotlin/run-configurations/junit",
+        "//plugins/kotlin/run-configurations/junit/frameworks",
         "//plugins/kotlin/grazie",
         "//plugins/kotlin/ml-completion:completion-ml",
         "//plugins/kotlin/gradle/code-insight-groovy:kotlin-gradle-codeInsight-groovy",
@@ -315,15 +321,14 @@ jvm_library(
         "//plugins/kotlin/run-configurations/jvm",
         "//plugins/kotlin/compiler-plugins/lombok/gradle",
         "//plugins/kotlin/compiler-plugins/lombok/maven",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
-        "//libraries/kotlinc/kotlin-compiler-ir:libraries-kotlinc-kotlin-compiler-ir",
         "//libraries/kotlinc/kotlin-scripting-common:libraries-kotlinc-kotlin-scripting-common",
         "//libraries/kotlinc/kotlin-scripting-compiler-impl:libraries-kotlinc-kotlin-scripting-compiler-impl",
         "//libraries/kotlinc/kotlin-scripting-jvm:libraries-kotlinc-kotlin-scripting-jvm",
-        "//libraries/kotlinc/analysis-api-platform-interface:libraries-kotlinc-analysis-api-platform-interface",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
-        "//libraries/kotlinc/analysis-api-k2:libraries-kotlinc-analysis-api-k2",
-        "//libraries/kotlinc/kotlin-compiler-fir:libraries-kotlinc-kotlin-compiler-fir",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-fir-diagnostics:libraries-kotlinc-kotlin-analysis-api-fir-diagnostics",
+        "//libraries/kotlinc/kotlin-analysis-api-platform-interface:libraries-kotlinc-kotlin-analysis-api-platform-interface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-light-classes:libraries-kotlinc-kotlin-analysis-api-implementation-light-classes",
         "//libraries/kotlinc/allopen-compiler-plugin:libraries-kotlinc-allopen-compiler-plugin",
         "//libraries/kotlinc/kotlinx-serialization-compiler-plugin:libraries-kotlinc-kotlinx-serialization-compiler-plugin",
         "//libraries/kotlinc/noarg-compiler-plugin:libraries-kotlinc-noarg-compiler-plugin",
@@ -365,10 +370,9 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.plugin.community.main` end
 
 ### auto-generated section `iml intellij.kotlin.plugin.community.main` start
-exports_files(
-    [
-        "intellij.kotlin.plugin.community.main.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.plugin.community.main",
+    resources = False,
+    target = "kotlin-plugin-community-main",
 )
 ### auto-generated section `iml intellij.kotlin.plugin.community.main` end

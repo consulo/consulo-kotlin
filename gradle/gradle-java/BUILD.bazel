@@ -1,3 +1,4 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
@@ -63,10 +64,12 @@ jvm_library(
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-cli-options:libraries-kotlinc-kotlin-analysis-api-implementation-cli-options",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-light-classes:libraries-kotlinc-kotlin-analysis-api-implementation-light-classes",
         "//plugins/kotlin/jps/util/runtime",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
-        "//libraries/kotlinc/symbol-light-classes:libraries-kotlinc-symbol-light-classes",
         "//platform/analysis-api:analysis",
         "//platform/code-style-api:codeStyle",
         "//platform/core-api:core",
@@ -140,12 +143,10 @@ jvm_library(
 ### auto-generated section `build kotlin.gradle.gradle-java` end
 
 ### auto-generated section `iml kotlin.gradle.gradle-java` start
-exports_files(
-    [
-        "kotlin.gradle.gradle-java.iml",
-        "resources/kotlin.gradle.gradle-java.xml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "kotlin.gradle.gradle-java",
+    descriptors = ["resources/kotlin.gradle.gradle-java.xml"],
+    target = "gradle-java",
 )
 ### auto-generated section `iml kotlin.gradle.gradle-java` end
 
@@ -187,15 +188,19 @@ jvm_library(
         "//libraries/kotlin/tooling-core:libraries-kotlin-tooling-core",
         "//libraries/kotlin/gradle-plugin-idea:libraries-kotlin-gradle-plugin-idea",
         "//libraries/junit6",
+        "//platform/core-api:core",
+        "//platform/projectModel-api:projectModel",
+        "//platform/external-system-api:externalSystem",
+        "//plugins/kotlin/base/platforms",
+        "//platform/util",
     ],
 )
 ### auto-generated section `build kotlin.gradle.gradle-java.tests` end
 
 ### auto-generated section `iml kotlin.gradle.gradle-java.tests` start
-exports_files(
-    [
-        "kotlin.gradle.gradle-java.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "kotlin.gradle.gradle-java.tests",
+    resources = False,
+    target = "kotlin-gradle-gradle-java-tests_test_lib",
 )
 ### auto-generated section `iml kotlin.gradle.gradle-java.tests` end

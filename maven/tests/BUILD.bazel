@@ -1,5 +1,47 @@
+load("@community//build:bazel_targets_json.bzl", "current_bazel_targets_json")
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+BAZEL_TARGETS_JSON = current_bazel_targets_json()
+
+filegroup(
+    name = "testData",
+    srcs = glob(["testData/**"]),
+    visibility = ["//visibility:public"],
+)
+
+jps_test(
+    name = "tests_test",
+    data = [
+        BAZEL_TARGETS_JSON,
+        ":testData",
+        "@community//plugins/kotlin/idea/tests:testData",
+        "@community//plugins/maven/maven-event-listener:server-eventListener",
+        "@community//plugins/maven/maven-server-telemetry:server-telemetry",
+        "@community//plugins/maven/maven3-server-common:server-m3-common",
+        "@community//plugins/maven/maven3-server-impl:server-m3-impl",
+        "@community//plugins/maven/maven36-server-impl:server-m36-impl",
+        "@community//plugins/maven/maven40-server-impl:server-m40",
+        "@kotlin_test_deps//:annotations-java5-24.0.0.jar",
+        "@kotlin_test_deps//:junit.jar",
+        "@kotlin_test_deps//:kotlin-dist-for-ide.jar",
+        "@kotlin_test_deps//:kotlin-dist-for-ide-analyzer.jar",
+        "@kotlin_test_deps//:kotlin-jps-plugin-classpath.jar",
+        "@kotlin_test_deps//:kotlin-stdlib.jar",
+        "@kotlin_test_deps//:kotlin-stdlib-all.jar",
+        "@kotlin_test_deps//:kotlin-stdlib-common-sources.jar",
+        "@kotlin_test_deps//:kotlin-stdlib-sources.jar",
+        "@kotlin_test_deps//:kotlin-test-junit.jar",
+    ],
+    jvm_flags = [
+        "-Dintellij.build.bazel.targets.json.file=$(rlocationpath %s)" % BAZEL_TARGETS_JSON,
+    ],
+    tags = ["kotlin-gradle-tests"],
+    runtime_deps = [":tests_test_lib"],
+)
+
+### skip generation section `test intellij.kotlin.maven.tests`
 
 ### auto-generated section `build intellij.kotlin.maven.tests` start
 jvm_library(
@@ -26,13 +68,16 @@ jvm_library(
         "//plugins/kotlin/compiler-plugins/kotlinx-serialization/maven",
         "//plugins/kotlin/compiler-plugins/kotlin-dataframe/maven",
         "//platform/main/intellij.platform.monolith.main:monolith-main",
+        "//community-resources:customization",
+        "//platform/structuralsearch/plugin",
     ],
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-cli-options:libraries-kotlinc-kotlin-analysis-api-implementation-cli-options",
         "@lib//:kotlinc-kotlin-compiler-tests",
-        "//libraries/junit4",
         "//platform/analysis-api:analysis",
         "//platform/code-style-api:codeStyle",
         "//platform/core-api:core",
@@ -61,15 +106,14 @@ jvm_library(
         "//plugins/kotlin/jvm/shared",
         "//plugins/kotlin/formatter",
         "//plugins/kotlin/maven",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/tests-common:common-testFramework",
+        "//plugins/kotlin/test-framework",
         "//plugins/maven",
         "//plugins/maven/testFramework",
         "//platform/util/jdom",
         "//platform/ide-core",
         "//java/java-runtime:rt",
         "//plugins/kotlin/intellij.kotlin.base.test:base-test_test_lib",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
         "//plugins/kotlin/compiler-plugins/compiler-plugin-support/maven",
         "//platform/editor-ui-api:editor-ui",
         "//libraries/junit6",
@@ -77,23 +121,16 @@ jvm_library(
         "//platform/testFramework/junit5",
         "//plugins/kotlin/code-insight/inspections-k2:kotlin-codeInsight-inspections",
         "//plugins/kotlin/code-insight/api",
+        "//plugins/kotlin/maven/tests-shared:kotlin-maven-tests-shared_test_lib",
         "//platform/scratch/plugin",
     ],
 )
 ### auto-generated section `build intellij.kotlin.maven.tests` end
 
 ### auto-generated section `iml intellij.kotlin.maven.tests` start
-exports_files(
-    [
-        "intellij.kotlin.maven.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.maven.tests",
+    resources = False,
+    target = "tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.maven.tests` end
-
-### auto-generated section `test intellij.kotlin.maven.tests` start
-jps_test(
-    name = "tests_test",
-    runtime_deps = [":tests_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.maven.tests` end

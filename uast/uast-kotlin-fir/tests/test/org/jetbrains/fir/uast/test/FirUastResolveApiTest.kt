@@ -2,88 +2,96 @@
 
 package org.jetbrains.fir.uast.test
 
-import com.intellij.openapi.util.io.FileUtil
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.fir.uast.test.env.kotlin.AbstractFirUastTest
-import org.jetbrains.kotlin.idea.base.test.KotlinRoot
-import org.jetbrains.kotlin.idea.test.JUnit3RunnerWithInners
+import org.jetbrains.kotlin.idea.base.test.TestRoot
 import org.jetbrains.kotlin.test.TestMetadata
 import org.jetbrains.uast.UFile
 import org.jetbrains.uast.test.common.kotlin.UastResolveApiTestBase
-import org.junit.runner.RunWith
+import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
-@RunWith(JUnit3RunnerWithInners::class)
+@TestRoot("uast")
 abstract class FirUastResolveApiTest : AbstractFirUastTest() {
 
-    override val testBasePath: Path = KotlinRoot.PATH.resolve("uast")
+    override val testBasePath: Path
+        get() = testDataDirectory.toPath()
     override fun check(filePath: String, file: UFile) {
         // Bogus
     }
 
     private val whitelist : Set<String> = setOf(
         // TODO: resolve to inline and stdlib
-        FileUtil.toSystemDependentName("uast-kotlin/tests/testData/Resolve.kt"),
+        "Resolve.kt",
     )
 
     override fun isExpectedToFail(filePath: String, fileContent: String): Boolean {
         return filePath in whitelist || super.isExpectedToFail(filePath, fileContent)
     }
 
-    @TestMetadata("plugins/uast-kotlin-fir/tests/testData/declaration")
+    @TestApplication
+    @TestMetadata("uast-kotlin-fir/tests/testData/declaration")
     @TestDataPath("\$PROJECT_ROOT")
-    @RunWith(JUnit3RunnerWithInners::class)
     class Declaration : FirUastResolveApiTest(), UastResolveApiTestBase {
 
+        @Test
         @TestMetadata("doWhile.kt")
         fun testDoWhile() {
-            doCheck("uast-kotlin-fir/tests/testData/declaration/doWhile.kt", ::checkCallbackForDoWhile)
+            doCheck("doWhile.kt", ::checkCallbackForDoWhile)
         }
 
+        @Test
         @TestMetadata("if.kt")
         fun testIf() {
-            doCheck("uast-kotlin-fir/tests/testData/declaration/if.kt", ::checkCallbackForIf)
+            doCheck("if.kt", ::checkCallbackForIf)
         }
 
         // TODO: once call is supported, test labeledExpression.kt for labeled this and super
 
+        @Test
         @TestMetadata("retention.kt")
         fun testRetention() {
-            doCheck("uast-kotlin-fir/tests/testData/declaration/retention.kt", ::checkCallbackForRetention)
+            doCheck("retention.kt", ::checkCallbackForRetention)
         }
     }
 
-    @TestMetadata("plugins/uast-kotlin-fir/tests/testData/type")
+    @TestApplication
+    @TestMetadata("uast-kotlin-fir/tests/testData/type")
     @TestDataPath("\$PROJECT_ROOT")
-    @RunWith(JUnit3RunnerWithInners::class)
     class Type : FirUastResolveApiTest(), UastResolveApiTestBase {
+        @Test
         @TestMetadata("threadSafe.kt")
         fun testThreadSafe() {
-            doCheck("uast-kotlin-fir/tests/testData/type/threadSafe.kt", ::checkThreadSafe)
+            doCheck("threadSafe.kt", ::checkThreadSafe)
         }
     }
 
-    @TestMetadata("../uast-kotlin/tests/testData")
+    @TestApplication
+    @TestMetadata("uast-kotlin/tests/testData")
     @TestDataPath("\$PROJECT_ROOT")
-    @RunWith(JUnit3RunnerWithInners::class)
     class Legacy : FirUastResolveApiTest(), UastResolveApiTestBase {
+        @Test
         @TestMetadata("MethodReference.kt")
         fun testMethodReference() {
-            doCheck("uast-kotlin/tests/testData/MethodReference.kt", ::checkCallbackForMethodReference)
+            doCheck("MethodReference.kt", ::checkCallbackForMethodReference)
         }
 
+        @Test
         @TestMetadata("Imports.kt")
         fun testImports() {
-            doCheck("uast-kotlin/tests/testData/Imports.kt", ::checkCallbackForImports)
+            doCheck("Imports.kt", ::checkCallbackForImports)
         }
 
+        @Test
         fun testReceiverFun() {
-            doCheck("uast-kotlin/tests/testData/ReceiverFun.kt", ::checkCallbackForReceiverFun)
+            doCheck("ReceiverFun.kt", ::checkCallbackForReceiverFun)
         }
 
+        @Test
         @TestMetadata("Resolve.kt")
         fun testResolve() {
-            doCheck("uast-kotlin/tests/testData/Resolve.kt", ::checkCallbackForResolve)
+            doCheck("Resolve.kt", ::checkCallbackForResolve)
         }
     }
 }

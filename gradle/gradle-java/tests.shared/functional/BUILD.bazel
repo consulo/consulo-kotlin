@@ -1,5 +1,19 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+jps_test(
+    name = "functional_test",
+    data = [
+        "@community//plugins/gradle:jvmCompatibilityData",
+        "@community//plugins/kotlin/idea/tests:testData",
+        "@kotlin_test_deps//:kotlin-dist-for-ide.jar",
+    ],
+    tags = ["kotlin-gradle-functional-tests"],
+    runtime_deps = [":functional_test_lib"],
+)
+
+### skip generation section `test kotlin.gradle.gradle-java.tests.shared.tests.functional`
 
 ### auto-generated section `build kotlin.gradle.gradle-java.tests.shared.tests.functional` start
 jvm_library(
@@ -20,6 +34,7 @@ jvm_library(
         # do not sort,
         "//plugins/kotlin:kotlin-plugin-community-main",
         "//platform/main/intellij.platform.monolith.main:monolith-main",
+        "//community-resources:customization",
     ],
     deps = [
         # do not sort,
@@ -27,7 +42,6 @@ jvm_library(
         "//libraries/assertj-core",
         "//jps/model-api:model",
         "@lib//:kotlin-stdlib",
-        "//plugins/gradle:gradle-tests_test_lib",
         "//plugins/gradle/testFramework",
         "//platform/analysis-api:analysis",
         "//platform/code-style-api:codeStyle",
@@ -47,12 +61,10 @@ jvm_library(
         "//java/execution/impl",
         "//platform/smRunner",
         "//plugins/kotlin/references",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
         "//platform/workspace/storage",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
-        "//plugins/gradle:gradle-common",
+        "//plugins/kotlin/tests-common:common-testFramework",
+        "//plugins/kotlin/test-framework",
+        "//plugins/gradle",
         "//plugins/gradle/plugin",
         "//platform/backend/workspace",
         "//java/testFramework",
@@ -62,8 +74,6 @@ jvm_library(
         "//libraries/kotlin/test:libraries-kotlinTest",
         "//plugins/kotlin/base/project-model",
         "//plugins/kotlin/highlighting/highlighting-k2:kotlin-highlighting",
-        "//platform/external-system-impl:externalSystem-tests_test_lib",
-        "//plugins/kotlin/intellij.kotlin.base.test:base-test_test_lib",
         "//libraries/fastutil",
         "@lib//:kotlinc-kotlin-compiler-tests",
         "//plugins/kotlin/base/facet",
@@ -87,7 +97,6 @@ jvm_library(
         "//plugins/kotlin/base/platforms",
         "//plugins/kotlin/gradle/code-insight-groovy:kotlin-gradle-codeInsight-groovy",
         "//plugins/groovy/groovy-psi:psi",
-        "//plugins/gradle/java:java-tests_test_lib",
         "//plugins/kotlin/run-configurations/jvm",
         "//plugins/groovy",
         "//plugins/kotlin/base/code-insight",
@@ -106,26 +115,18 @@ jvm_library(
         "//plugins/junit",
         "//plugins/groovy/testFramework",
         "//plugins/kotlin/highlighting/highlighting-minimal:kotlin-highlighting-minimal",
-        "//libraries/junit4",
         "//libraries/junit6",
         "//libraries/junit6-params",
+        "//plugins/gradle/java/testFramework",
         "//platform/scratch/plugin",
     ],
 )
 ### auto-generated section `build kotlin.gradle.gradle-java.tests.shared.tests.functional` end
 
 ### auto-generated section `iml kotlin.gradle.gradle-java.tests.shared.tests.functional` start
-exports_files(
-    [
-        "kotlin.gradle.gradle-java.tests.shared.tests.functional.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "kotlin.gradle.gradle-java.tests.shared.tests.functional",
+    resources = False,
+    target = "functional_test_lib",
 )
 ### auto-generated section `iml kotlin.gradle.gradle-java.tests.shared.tests.functional` end
-
-### auto-generated section `test kotlin.gradle.gradle-java.tests.shared.tests.functional` start
-jps_test(
-    name = "functional_test",
-    runtime_deps = [":functional_test_lib"],
-)
-### auto-generated section `test kotlin.gradle.gradle-java.tests.shared.tests.functional` end

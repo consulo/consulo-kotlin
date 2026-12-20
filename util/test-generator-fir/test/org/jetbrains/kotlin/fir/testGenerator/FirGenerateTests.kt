@@ -2,7 +2,6 @@
 
 package org.jetbrains.kotlin.fir.testGenerator
 
-import com.intellij.testFramework.TestIndexingModeSupporter.IndexingMode
 import org.jetbrains.fir.uast.test.AbstractFirLegacyUastDeclarationTest
 import org.jetbrains.fir.uast.test.AbstractFirLegacyUastIdentifiersTest
 import org.jetbrains.fir.uast.test.AbstractFirLegacyUastResolveEverythingTest
@@ -122,7 +121,11 @@ import org.jetbrains.kotlin.idea.k2.copyright.AbstractFirUpdateKotlinCopyrightTe
 import org.jetbrains.kotlin.idea.k2.refactoring.rename.AbstractFirMultiModuleRenameTest
 import org.jetbrains.kotlin.idea.k2.refactoring.rename.AbstractFirRenameTest
 import org.jetbrains.kotlin.idea.k2.refactoring.rename.AbstractK2InplaceRenameConflictTest
-import org.jetbrains.kotlin.idea.k2.refactoring.rename.AbstractK2HeadlessRenameProcessorTest
+import org.jetbrains.kotlin.idea.k2.refactoring.rename.AbstractFirRenameOnModPlanTest
+import org.jetbrains.kotlin.idea.k2.refactoring.rename.AbstractK2InplaceRenameOnModPlanTest
+import org.jetbrains.kotlin.idea.k2.refactoring.rename.AbstractK2ModPlanRenameTest
+import org.jetbrains.kotlin.idea.k2.refactoring.rename.AbstractFirMultiModuleRenameOnModPlanTest
+import org.jetbrains.kotlin.idea.k2.refactoring.rename.AbstractK2InplaceRenameConflictOnModPlanTest
 import org.jetbrains.kotlin.idea.k2.resolve.AbstractLombokReferenceResolveWithCompilerPluginWithoutIdePluginTest
 import org.jetbrains.kotlin.idea.maven.AbstractKotlinMavenInspectionTest
 import org.jetbrains.kotlin.idea.maven.configuration.AbstractMavenConfigureProjectByChangingFileTest
@@ -191,158 +194,158 @@ private fun assembleWorkspace(): TWorkspace = workspace() {
     generateK2GradleTests()
 
     testGroup("base/fir/analysis-api-platform") {
-        testClass<AbstractProjectWideSourceKotlinModificationTrackerTest> {
+        testClass<AbstractProjectWideSourceKotlinModificationTrackerTest>(junit5 = Junit5Suite()) {
             model("outOfBlockProjectWide", pattern = KT_WITHOUT_DOTS or JAVA)
         }
 
-        testClass<AbstractLocalSessionInvalidationTest> {
+        testClass<AbstractLocalSessionInvalidationTest>(junit5 = Junit5Suite()) {
             model("sessionInvalidation", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractGlobalSessionInvalidationTest> {
+        testClass<AbstractGlobalSessionInvalidationTest>(junit5 = Junit5Suite()) {
             model("sessionInvalidation", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractIdeKotlinAnnotationsResolverTest> {
+        testClass<AbstractIdeKotlinAnnotationsResolverTest>(junit5 = Junit5Suite()) {
             model("annotationsResolver", pattern = KT_WITHOUT_DOTS)
         }
 
-        testClass<AbstractModuleDependentsTest> {
+        testClass<AbstractModuleDependentsTest>(junit5 = Junit5Suite()) {
             model("moduleDependents", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractDirectInheritorsProviderTest> {
+        testClass<AbstractDirectInheritorsProviderTest>(junit5 = Junit5Suite()) {
             model("directInheritors", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractSealedInheritorsProviderTest> {
+        testClass<AbstractSealedInheritorsProviderTest>(junit5 = Junit5Suite()) {
             model("sealedInheritors", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractResolutionScopeStructureTest> {
+        testClass<AbstractResolutionScopeStructureTest>(junit5 = Junit5Suite()) {
             model("resolutionScopes", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractDeclarationModificationServiceCallExpressionCalleeResilienceTest> {
+        testClass<AbstractDeclarationModificationServiceCallExpressionCalleeResilienceTest>(junit5 = Junit5Suite()) {
             model("declarationModificationPsiResilience/callExpression", pattern = KT_WITHOUT_DOTS)
         }
 
-        testClass<AbstractDeclarationModificationServiceDotQualifiedExpressionReceiverResilienceTest> {
+        testClass<AbstractDeclarationModificationServiceDotQualifiedExpressionReceiverResilienceTest>(junit5 = Junit5Suite()) {
             model("declarationModificationPsiResilience/dotQualifiedExpression", pattern = KT_WITHOUT_DOTS)
         }
 
-        testClass<AbstractDeclarationModificationServiceDotQualifiedExpressionSelectorResilienceTest> {
+        testClass<AbstractDeclarationModificationServiceDotQualifiedExpressionSelectorResilienceTest>(junit5 = Junit5Suite()) {
             model("declarationModificationPsiResilience/dotQualifiedExpression", pattern = KT_WITHOUT_DOTS)
         }
 
-        testClass<AbstractDeclarationModificationServicePropertyDeclarationInitializerResilienceTest> {
+        testClass<AbstractDeclarationModificationServicePropertyDeclarationInitializerResilienceTest>(junit5 = Junit5Suite()) {
             model("declarationModificationPsiResilience/propertyDeclaration", pattern = KT_WITHOUT_DOTS)
         }
     }
 
     testGroup("base/fir/project-structure") {
-        testClass<AbstractCombinedSourceAndClassRootsScopeStructureTest> {
+        testClass<AbstractCombinedSourceAndClassRootsScopeStructureTest>(junit5 = Junit5Suite()) {
             model("combinedSourceAndClassRootsScope", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractCombinedSourceAndClassRootsScopeContainsTest> {
+        testClass<AbstractCombinedSourceAndClassRootsScopeContainsTest>(junit5 = Junit5Suite()) {
             model("combinedSourceAndClassRootsScope", pattern = DIRECTORY, isRecursive = false)
         }
     }
 
     testGroup("compiler-plugins/parcelize/tests/k2", testDataPath = "../testData", category = QUICKFIXES) {
-        testClass<AbstractParcelizeK2QuickFixTest> {
+        testClass<AbstractParcelizeK2QuickFixTest>(junit5 = Junit5Suite()) {
             model("quickfix", pattern = Patterns.forRegex("^([\\w\\-_]+)\\.kt$"))
         }
     }
 
     testGroup("lombok/tests", category = CODE_INSIGHT) {
-        testClass<AbstractLombokReferenceResolveWithCompilerPluginWithoutIdePluginTest> {
+        testClass<AbstractLombokReferenceResolveWithCompilerPluginWithoutIdePluginTest>(junit5 = Junit5Suite()) {
             model("resolve/referenceWithCompilerPluginsInSource", pattern = DIRECTORY, isRecursive = false)
         }
     }
 
     testGroup("fir/tests", testDataPath = "../../idea/tests/testData", category = CODE_INSIGHT) {
-        testClass<AbstractKotlinTestNavigationTest>(indexingMode = listOf(IndexingMode.DUMB_FULL_INDEX, IndexingMode.SMART)) {
+        testClass<AbstractKotlinTestNavigationTest>(junit5 = Junit5Suite()) {
             model("navigation/navigateToTestFromView", pattern = Patterns.forRegex("^([^.]+)\\.(kt|java)$"))
         }
 
-        testClass<AbstractK2AddImportActionTest> {
+        testClass<AbstractK2AddImportActionTest>(junit5 = Junit5Suite()) {
             model("idea/actions/kotlinAddImportAction", pattern = KT_WITHOUT_DOTS)
         }
 
-        testClass<AbstractK2AddImportTest> {
+        testClass<AbstractK2AddImportTest>(junit5 = Junit5Suite()) {
             model("addImport", pattern = KT_WITHOUT_DOTS)
         }
 
-        testClass<AbstractK2AddImportAliasTest53> {
+        testClass<AbstractK2AddImportAliasTest53>(junit5 = Junit5Suite()) {
             model("addImportAlias", pattern = KT_WITHOUT_DOTS)
         }
 
-        testClass<AbstractFirReferenceResolveTest> {
+        testClass<AbstractFirReferenceResolveTest>(junit5 = Junit5Suite()) {
             model("resolve/references", pattern = KT_WITHOUT_DOTS)
         }
 
-        testClass<AbstractFirReferenceResolveWithLibTest> {
+        testClass<AbstractFirReferenceResolveWithLibTest>(junit5 = Junit5Suite()) {
             model("resolve/referenceWithLib", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractFirReferenceResolveWithCompiledLibTest> {
+        testClass<AbstractFirReferenceResolveWithCompiledLibTest>(junit5 = Junit5Suite()) {
             model("resolve/referenceWithLib", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractFirReferenceResolveWithCrossLibTest> {
+        testClass<AbstractFirReferenceResolveWithCrossLibTest>(junit5 = Junit5Suite()) {
             model("resolve/referenceWithLib", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractFirReferenceResolveWithCompilerPluginsWithLibTest> {
+        testClass<AbstractFirReferenceResolveWithCompilerPluginsWithLibTest>(junit5 = Junit5Suite()) {
             model("resolve/referenceWithCompilerPluginsWithLib", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractFirReferenceResolveWithCompilerPluginsWithCompiledLibTest> {
+        testClass<AbstractFirReferenceResolveWithCompilerPluginsWithCompiledLibTest>(junit5 = Junit5Suite()) {
             model("resolve/referenceWithCompilerPluginsWithLib", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractFirReferenceResolveWithCompilerPluginsWithCrossLibTest> {
+        testClass<AbstractFirReferenceResolveWithCompilerPluginsWithCrossLibTest>(junit5 = Junit5Suite()) {
             model("resolve/referenceWithCompilerPluginsWithLib", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractFirReferenceResolveWithCompilerPluginsInSourceTest> {
+        testClass<AbstractFirReferenceResolveWithCompilerPluginsInSourceTest>(junit5 = Junit5Suite()) {
             model("resolve/referenceWithCompilerPluginsInSource", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractReferenceResolveInLibrarySourcesFirTest> {
+        testClass<AbstractReferenceResolveInLibrarySourcesFirTest>(junit5 = Junit5Suite()) {
             model("resolve/referenceInLib", isRecursive = false)
         }
 
-        testClass<AbstractFirReferenceResolveInJavaTest> {
+        testClass<AbstractFirReferenceResolveInJavaTest>(junit5 = Junit5Suite()) {
             model("resolve/referenceInJava/binaryAndSource", pattern = JAVA)
             model("resolve/referenceInJava/sourceOnly", pattern = JAVA)
         }
 
-        testClass<AbstractFirReferenceToCompiledKotlinResolveInJavaTest> {
+        testClass<AbstractFirReferenceToCompiledKotlinResolveInJavaTest>(junit5 = Junit5Suite()) {
             model("resolve/referenceInJava/binaryAndSource", pattern = JAVA)
         }
 
-        testClass<AbstractFirLiteralTextToKotlinCopyPasteTest> {
+        testClass<AbstractFirLiteralTextToKotlinCopyPasteTest>(junit5 = Junit5Suite()) {
             model("copyPaste/plainTextLiteral", pattern = Patterns.forRegex("""^([^.]+)\.txt$"""))
         }
 
-        testClass<AbstractFirLiteralKotlinToKotlinCopyPasteTest> {
+        testClass<AbstractFirLiteralKotlinToKotlinCopyPasteTest>(junit5 = Junit5Suite()) {
             model("copyPaste/literal", pattern = Patterns.forRegex("""^([^.]+)\.kt$"""))
         }
 
-        testClass<AbstractFirKotlinToKotlinMultiDollarStringsCopyPasteTest> {
+        testClass<AbstractFirKotlinToKotlinMultiDollarStringsCopyPasteTest>(junit5 = Junit5Suite()) {
             model("copyPaste/multiDollar", pattern = Patterns.forRegex("""^([^.]+)\.kt$"""))
         }
 
-        testClass<AbstractFirShortenRefsTest> {
-            model("shortenRefsFir", pattern = KT_WITHOUT_DOTS, testMethodName = "doTestWithMuting")
-            model("shortenRefs/this", pattern = KT_WITHOUT_DOTS, testMethodName = "doTestWithMuting")
-            model("shortenRefs/java", pattern = KT_WITHOUT_DOTS, testMethodName = "doTestWithMuting")
+        testClass<AbstractFirShortenRefsTest>(junit5 = Junit5Suite()) {
+            model("shortenRefsFir", pattern = KT_WITHOUT_DOTS)
+            model("shortenRefs/this", pattern = KT_WITHOUT_DOTS)
+            model("shortenRefs/java", pattern = KT_WITHOUT_DOTS)
         }
 
-        testClass<AbstractK2EnterHandlerTest> {
+        testClass<AbstractK2EnterHandlerTest>(junit5 = Junit5Suite()) {
             model(
                 "editor/enterHandler",
                 pattern = Patterns.forRegex("""^([^.]+)\.after\.kt.*$"""),
@@ -357,15 +360,15 @@ private fun assembleWorkspace(): TWorkspace = workspace() {
             )
         }
 
-        testClass<AbstractK2BackspaceHandlerTest> {
+        testClass<AbstractK2BackspaceHandlerTest>(junit5 = Junit5Suite()) {
             model("editor/backspaceHandler")
         }
 
-        testClass<AbstractK2KotlinCommenterTest> {
+        testClass<AbstractK2KotlinCommenterTest>(junit5 = Junit5Suite()) {
             model("editor/commenter", pattern = KT_WITHOUT_DOTS)
         }
 
-        testClass<AbstractK2FormatterTest> {
+        testClass<AbstractK2FormatterTest>(junit5 = Junit5Suite()) {
             model("formatter", pattern = Patterns.forRegex("""^([^.]+)\.after\.kt.*$"""))
             model(
                 "formatter/trailingComma",
@@ -394,111 +397,111 @@ private fun assembleWorkspace(): TWorkspace = workspace() {
                     excludedDirectories = listOf("withLib1/sharedLib", "withLib2/sharedLib", "withLib3/sharedLib", "withLib4/sharedLib")
                 )
             }
-            testClass<AbstractFirParameterInfoTest> {
+            testClass<AbstractFirParameterInfoTest>(junit5 = Junit5Suite()) {
                 parameterInfoModel()
             }
-            testClass<AbstractFirMultilineParameterInfoTest> {
+            testClass<AbstractFirMultilineParameterInfoTest>(junit5 = Junit5Suite()) {
                 parameterInfoModel()
             }
         }
 
 
-        testClass<AbstractK2AutoImportTest> {
+        testClass<AbstractK2AutoImportTest>(junit5 = Junit5Suite()) {
             model(
-                "editor/autoImport", testMethodName = "doTest", testClassName = "WithAutoImport",
+                "editor/autoImport", testClassName = "WithAutoImport",
                 pattern = DIRECTORY, isRecursive = false
             )
         }
 
-        testClass<AbstractK2FilteringAutoImportTest> {
+        testClass<AbstractK2FilteringAutoImportTest>(junit5 = Junit5Suite()) {
             model(
-                "editor/autoImportExtension", testMethodName = "doTest", testClassName = "WithAutoImport",
+                "editor/autoImportExtension", testClassName = "WithAutoImport",
                 pattern = DIRECTORY, isRecursive = false
             )
         }
 
-        testClass<AbstractK2JvmOptimizeImportsTest> {
+        testClass<AbstractK2JvmOptimizeImportsTest>(junit5 = Junit5Suite()) {
             model("editor/optimizeImports/jvm", pattern = KT_WITHOUT_DOTS)
             model("editor/optimizeImports/common", pattern = KT_WITHOUT_DOTS)
         }
 
-        testClass<AbstractK2JsOptimizeImportsTest> {
+        testClass<AbstractK2JsOptimizeImportsTest>(junit5 = Junit5Suite()) {
             model("editor/optimizeImports/js", pattern = KT_WITHOUT_DOTS)
             model("editor/optimizeImports/common", pattern = KT_WITHOUT_DOTS)
         }
 
-        testClass<AbstractK2BytecodeToolWindowTest> {
+        testClass<AbstractK2BytecodeToolWindowTest>(junit5 = Junit5Suite()) {
             model("internal/toolWindow", isRecursive = false, pattern = DIRECTORY)
         }
 
-        testClass<AbstractK2ExternalAnnotationTest> {
+        testClass<AbstractK2ExternalAnnotationTest>(junit5 = Junit5Suite()) {
             model("externalAnnotations", pattern = KT_WITHOUT_DOTS)
         }
     }
 
     testGroup("fir/tests", testDataPath = "../../idea/tests/testData", category = NAVIGATION) {
-        testClass<AbstractFirGotoTypeDeclarationTest> {
+        testClass<AbstractFirGotoTypeDeclarationTest>(junit5 = Junit5Suite()) {
             model("navigation/gotoTypeDeclaration", pattern = TEST)
         }
 
-        testClass<AbstractFirMoveToNextMethodTest> {
-            model("navigation/moveToNextMethod", pattern = TEST, testMethodName = "doTest")
+        testClass<AbstractFirMoveToNextMethodTest>(junit5 = Junit5Suite()) {
+            model("navigation/moveToNextMethod", pattern = TEST)
         }
 
-        testClass<AbstractFirGotoTest>(indexingMode = listOf(IndexingMode.DUMB_FULL_INDEX, IndexingMode.SMART)) {
+        testClass<AbstractFirGotoTest>(junit5 = Junit5Suite()) {
             model("navigation/gotoClass", testMethodName = "doClassTest")
             model("navigation/gotoSymbol", testMethodName = "doSymbolTest")
         }
 
-        testClass<AbstractFirGotoRelatedSymbolMultiModuleTest> {
+        testClass<AbstractFirGotoRelatedSymbolMultiModuleTest>(junit5 = Junit5Suite()) {
             model("navigation/relatedSymbols/multiModule", isRecursive = false, pattern = DIRECTORY)
         }
 
 
-        testClass<AbstractFirGotoDeclarationTest> {
+        testClass<AbstractFirGotoDeclarationTest>(junit5 = Junit5Suite()) {
             model("navigation/gotoDeclaration", pattern = TEST)
         }
 
-        testClass<AbstractFirNavigateToLibrarySourceTest> {
+        testClass<AbstractFirNavigateToLibrarySourceTest>(junit5 = Junit5Suite()) {
             model("decompiler/navigation/usercode")
         }
 
-        testClass<AbstractFirNavigateJavaSourceToLibraryTest> {
+        testClass<AbstractFirNavigateJavaSourceToLibraryTest>(junit5 = Junit5Suite()) {
             model("decompiler/navigation/userJavaCode", pattern = Patterns.forRegex("^(.+)\\.java$"))
         }
 
-        testClass<AbstractFirNavigateJavaSourceToLibrarySourceTest> {
+        testClass<AbstractFirNavigateJavaSourceToLibrarySourceTest>(junit5 = Junit5Suite()) {
             model("navigation/javaSource", pattern = Patterns.forRegex("^(.+)\\.java$"))
         }
 
-        testClass<AbstractFirNavigateToLibrarySourceTestWithJS> {
+        testClass<AbstractFirNavigateToLibrarySourceTestWithJS>(junit5 = Junit5Suite()) {
             model("decompiler/navigation/usercode", testClassName = "UsercodeWithJSModule")
         }
 
-        testClass<AbstractFirNavigateToDecompiledLibraryTest> {
+        testClass<AbstractFirNavigateToDecompiledLibraryTest>(junit5 = Junit5Suite()) {
             model("decompiler/navigation/usercode")
         }
     }
 
     testGroup("fir/tests", testDataPath = "../../completion/testData", category = COMPLETION) {
-        testClass<AbstractK2JvmBasicCompletionTest> {
+        testClass<AbstractK2JvmBasicCompletionTest>(junit5 = Junit5Suite()) {
             model("basic/common", pattern = KT_WITHOUT_FIR_PREFIX)
             model("basic/java", pattern = KT_WITHOUT_FIR_PREFIX)
             model("basic/skipRangeTo", pattern = KT_WITHOUT_DOTS)
             model("../../idea-fir/testData/completion/basic/common", testClassName = "CommonFir")
         }
 
-        testClass<AbstractK2TypeCodeFragmentCompletionTest> {
+        testClass<AbstractK2TypeCodeFragmentCompletionTest>(junit5 = Junit5Suite()) {
             model("basic/typeFragments", pattern = KT_WITHOUT_FIR_PREFIX)
         }
 
-        testClass<AbstractK2JvmBasicCompletionFullJdkTest> {
+        testClass<AbstractK2JvmBasicCompletionFullJdkTest>(junit5 = Junit5Suite()) {
             model("basic/fullJdk", pattern = KT_WITHOUT_FIR_PREFIX)
         }
 
-        testClass<AbstractK2JvmBasicCompletionStdlibDuplicationTest> {
+        testClass<AbstractK2JvmBasicCompletionStdlibDuplicationTest>(junit5 = Junit5Suite()) {
             model(
-                path = "stdlibDuplication/noElementDuplication",
+                path = "basic/stdlibDuplication",
                 pattern = KT_WITHOUT_FIR_PREFIX,
                 isRecursive = false,
             )
@@ -510,152 +513,175 @@ private fun assembleWorkspace(): TWorkspace = workspace() {
                 KMPTestPlatform.NativeLinux,
                 KMPTestPlatform.CommonNativeJvm,
             ),
+            junit5 = Junit5Suite(),
         ) {
             model("basic/common", pattern = KT_WITHOUT_FIR_PREFIX)
         }
 
-        testClass<AbstractK2JvmBasicCompletionTest>("org.jetbrains.kotlin.idea.fir.completion.K2KDocCompletionTestGenerated") {
+        testClass<AbstractK2JvmBasicCompletionTest>("org.jetbrains.kotlin.idea.fir.completion.K2KDocCompletionTestGenerated", junit5 = Junit5Suite()) {
             model("kdoc", pattern = KT_WITHOUT_FIR_PREFIX)
         }
 
-        testClass<AbstractK2LiveTemplateCompletionTest> {
+        testClass<AbstractK2LiveTemplateCompletionTest>(junit5 = Junit5Suite()) {
             model("liveTemplates", pattern = KT_WITHOUT_FIR_PREFIX)
         }
 
-        testClass<AbstractK2JsBasicCompletionLegacyStdlibTest> {
+        testClass<AbstractK2JsBasicCompletionLegacyStdlibTest>(junit5 = Junit5Suite()) {
             model("basic/common", pattern = KT_WITHOUT_FIR_PREFIX)
             model("../../idea-fir/testData/completion/basic/common", testClassName = "CommonFir")
         }
 
-        testClass<AbstractHighLevelBasicCompletionHandlerTest> {
+        testClass<AbstractHighLevelBasicCompletionHandlerTest>(junit5 = Junit5Suite()) {
             model("handlers/basic", pattern = KT_WITHOUT_DOT_AND_FIR_PREFIX)
             model("handlers/basic/enum", pattern = KT_WITHOUT_DOT_AND_FIR_PREFIX)
             model("handlers", pattern = KT_WITHOUT_DOT_AND_FIR_PREFIX, isRecursive = false)
         }
 
-        testClass<AbstractHighLevelSmartCompletionHandlerTest> {
+        testClass<AbstractHighLevelSmartCompletionHandlerTest>(junit5 = Junit5Suite()) {
             model("handlers/smart", pattern = KT_WITHOUT_FIR_PREFIX)
         }
 
-        testClass<AbstractHighLevelJavaCompletionHandlerTest> {
+        testClass<AbstractHighLevelJavaCompletionHandlerTest>(junit5 = Junit5Suite()) {
             model("handlers/injava", pattern = JAVA)
         }
 
-        testClass<AbstractK2CompiledKotlinInJavaCompletionTest> {
+        testClass<AbstractK2CompiledKotlinInJavaCompletionTest>(junit5 = Junit5Suite()) {
             model("inJavaWithMockLib", pattern = JAVA, isRecursive = false)
         }
 
-        testClass<AbstractK2KotlinSourceInJavaWithMockLibCompletionTest> {
+        testClass<AbstractK2KotlinSourceInJavaWithMockLibCompletionTest>(junit5 = Junit5Suite()) {
             model("inJavaWithMockLib", pattern = JAVA, isRecursive = false)
         }
 
-        testClass<AbstractK2KotlinInJavaCompletionTest> {
+        testClass<AbstractK2KotlinSourceInJavaWithMockLibCompletionTest>(
+            "org.jetbrains.kotlin.idea.fir.completion.K2KotlinSourceInJavaCompletionTestGenerated",
+            junit5 = Junit5Suite(),
+        ) {
+            model("inJavaWithMockLib", pattern = JAVA, isRecursive = false)
+        }
+
+        testClass<AbstractK2KotlinInJavaCompletionTest>(junit5 = Junit5Suite()) {
             model("inJava", pattern = JAVA, isRecursive = true)
         }
 
-        testClass<AbstractFirKeywordCompletionHandlerTest> {
+        testClass<AbstractFirKeywordCompletionHandlerTest>(junit5 = Junit5Suite()) {
             model("handlers/keywords", pattern = KT_WITHOUT_DOT_AND_FIR_PREFIX)
         }
 
-        testClass<AbstractFirDumbCompletionTest> {
+        testClass<AbstractFirDumbCompletionTest>(junit5 = Junit5Suite()) {
             model("dumb")
         }
 
-        testClass<AbstractBasicCompletionWeigherTest> {
+        testClass<AbstractBasicCompletionWeigherTest>(junit5 = Junit5Suite()) {
             model("weighers/basic", pattern = KT_OR_KTS_WITHOUT_DOTS)
         }
 
-        testClass<AbstractSmartCompletionWeigherTest> {
+        testClass<AbstractSmartCompletionWeigherTest>(junit5 = Junit5Suite()) {
             model("weighers/smart", pattern = KT_OR_KTS_WITHOUT_DOTS)
         }
 
-        testClass<AbstractHighLevelMultiFileJvmBasicCompletionTest> {
+        testClass<AbstractHighLevelMultiFileJvmBasicCompletionTest>(junit5 = Junit5Suite()) {
             model("basic/multifile", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractHighLevelMultiFileSmartCompletionTest> {
+        testClass<AbstractHighLevelMultiFileSmartCompletionTest>(junit5 = Junit5Suite()) {
             model("smartMultiFile", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractK2MultiPlatformCompletionTest> {
+        testClass<AbstractK2MultiPlatformCompletionTest>(junit5 = Junit5Suite()) {
             model("multiPlatform/actualDeclaration", isRecursive = false, pattern = DIRECTORY)
             model("multiPlatform/classDeclaration", isRecursive = false, pattern = DIRECTORY)
             model("multiPlatform/functionDeclaration", isRecursive = false, pattern = DIRECTORY)
         }
 
-        testClass<AbstractK2CompletionCharFilterTest> {
+        testClass<AbstractK2CompletionCharFilterTest>(junit5 = Junit5Suite()) {
             model("handlers/charFilter", pattern = KT_WITHOUT_DOT_AND_FIR_PREFIX)
         }
 
-        testClass<AbstractFirKeywordCompletionTest> {
+        testClass<AbstractFirKeywordCompletionTest>(junit5 = Junit5Suite()) {
             model("keywords", isRecursive = false, pattern = KT_WITHOUT_FIR_PREFIX)
         }
-        testClass<AbstractFirWithLibBasicCompletionTest> {
+        testClass<AbstractFirWithLibBasicCompletionTest>(junit5 = Junit5Suite()) {
             model("basic/withLib", isRecursive = false, pattern = KT_WITHOUT_FIR_PREFIX)
         }
 
-        testClass<AbstractFirWithMppStdlibCompletionTest> {
+        testClass<AbstractFirWithMppStdlibCompletionTest>(junit5 = Junit5Suite()) {
             model("basic/stdlibWithCommon", isRecursive = false, pattern = KT_WITHOUT_FIR_PREFIX)
         }
 
-        testClass<AbstractK2SmartCompletionTest> {
+        testClass<AbstractK2SmartCompletionTest>(junit5 = Junit5Suite()) {
             model("smart", pattern = KT_WITHOUT_FIR_PREFIX)
         }
 
         // Smart completion does not work in K2, see KTIJ-26166
-        testClass<AbstractK2CompletionIncrementalResolveTest> {
+        testClass<AbstractK2CompletionIncrementalResolveTest>(junit5 = Junit5Suite()) {
             model("incrementalResolve", excludedDirectories = listOf("smart"))
         }
     }
 
     testGroup("fir/tests", category = HIGHLIGHTING, testDataPath = "../../code-insight/testData") {
-        testClass<AbstractK2MultiModuleLineMarkerTest> {
+        testClass<AbstractK2MultiModuleLineMarkerTest>(junit5 = Junit5Suite()) {
             model("linemarkers", isRecursive = false, pattern = DIRECTORY)
         }
     }
 
     testGroup("fir/tests", testDataPath = "../../idea/tests/testData", category = CODE_INSIGHT) {
-        testClass<AbstractK2ProjectViewTest> {
+        testClass<AbstractK2ProjectViewTest>(junit5 = Junit5Suite()) {
             model("projectView", pattern = TEST)
         }
 
-        testClass<AbstractFirFoldingTest> {
+        testClass<AbstractFirFoldingTest>(junit5 = Junit5Suite()) {
             model("folding/noCollapse")
             model("folding/checkCollapse", testMethodName = "doSettingsFoldingTest")
         }
 
-        testClass<AbstractUsageHighlightingTest>(generatedClassName = "org.jetbrains.kotlin.idea.fir.highlighter.UsageHighlightingTestGenerated") {
+        testClass<AbstractUsageHighlightingTest>(generatedClassName = "org.jetbrains.kotlin.idea.fir.highlighter.UsageHighlightingTestGenerated", junit5 = Junit5Suite()) {
             model("usageHighlighter")
         }
     }
 
     testGroup("refactorings/rename.k2", category = RENAME_REFACTORING) {
-        testClass<AbstractFirRenameTest> {
+        testClass<AbstractFirRenameTest>(junit5 = Junit5Suite()) {
             model("rename", pattern = TEST, flatten = true)
         }
-        testClass<AbstractInplaceRenameTest>(generatedClassName = "org.jetbrains.kotlin.idea.k2.refactoring.rename.K2InplaceRenameTestGenerated") {
+        testClass<AbstractFirRenameOnModPlanTest>(junit5 = Junit5Suite()) {
+            model("rename", pattern = TEST, flatten = true)
+        }
+        testClass<AbstractInplaceRenameTest>(
+            generatedClassName = "org.jetbrains.kotlin.idea.k2.refactoring.rename.K2InplaceRenameTestGenerated",
+            junit5 = Junit5Suite(),
+        ) {
             model("rename/inplace", pattern = Patterns.KT_OR_JAVA, flatten = true)
         }
-        testClass<AbstractK2InplaceRenameConflictTest> {
+        testClass<AbstractK2InplaceRenameOnModPlanTest>(junit5 = Junit5Suite()) {
+            model("rename/inplace", pattern = Patterns.KT_OR_JAVA, flatten = true)
+        }
+        testClass<AbstractK2InplaceRenameConflictTest>(junit5 = Junit5Suite()) {
             model("rename/companionConflicts", pattern = Patterns.KT_OR_JAVA, flatten = true)
         }
-        testClass<AbstractFirMultiModuleRenameTest> {
+        testClass<AbstractK2InplaceRenameConflictOnModPlanTest>(junit5 = Junit5Suite()) {
+            model("rename/companionConflicts", pattern = Patterns.KT_OR_JAVA, flatten = true)
+        }
+        testClass<AbstractFirMultiModuleRenameTest>(junit5 = Junit5Suite()) {
             model("renameMultiModule", pattern = TEST, flatten = true)
         }
-        testClass<AbstractK2HeadlessRenameProcessorTest> {
+        testClass<AbstractFirMultiModuleRenameOnModPlanTest>(junit5 = Junit5Suite()) {
+            model("renameMultiModule", pattern = TEST, flatten = true)
+        }
+        testClass<AbstractK2ModPlanRenameTest>(junit5 = Junit5Suite()) {
             model("headlessRename")
         }
     }
 
     testGroup("coverage/tests") {
-        testClass<AbstractKotlinCoverageOutputFilesTest> {
+        testClass<AbstractKotlinCoverageOutputFilesTest>(junit5 = Junit5Suite()) {
             model("outputFiles")
         }
     }
 
     testGroup("maven/tests") {
-        testClass<AbstractMavenConfigureProjectByChangingFileTest> {
-            model("configurator/jvm", pattern = DIRECTORY, isRecursive = false, testMethodName = "doTestWithMaven")
+        testClass<AbstractMavenConfigureProjectByChangingFileTest>(junit5 = Junit5Suite()) {
+            model("configurator/jvm", pattern = DIRECTORY, isRecursive = false)
         }
 
         testClass<AbstractKotlinMavenInspectionTest>(
@@ -675,7 +701,7 @@ private fun assembleWorkspace(): TWorkspace = workspace() {
     }
 
     testGroup("fir/tests", testDataPath = "../../idea/tests/testData/findUsages", category = FIND_USAGES) {
-        testClass<AbstractFindUsagesFirTest> {
+        testClass<AbstractFindUsagesFirTest>(junit5 = Junit5Suite()) {
             model("kotlin", pattern = Patterns.forRegex("""^(.+)\.0\.(kt|kts)$"""))
             model("java", pattern = Patterns.forRegex("""^(.+)\.0\.java$"""))
             model("propertyFiles", pattern = Patterns.forRegex("""^(.+)\.0\.properties$"""))
@@ -688,45 +714,46 @@ private fun assembleWorkspace(): TWorkspace = workspace() {
                 //KMPTestPlatform.CommonNativeJvm, TODO should be enabled after KTIJ-29715 is fixed
             ),
             generatedPackagePostfix = "kmpFindUsages",
+            junit5 = Junit5Suite(),
         ) {
             model("kotlin", pattern = Patterns.forRegex("""^(.+)\.0\.(kt|kts)$"""))
         }
 
-        testClass<AbstractFindUsagesWithDisableComponentSearchFirTest> {
+        testClass<AbstractFindUsagesWithDisableComponentSearchFirTest>(junit5 = Junit5Suite()) {
             model("kotlin/conventions/components", pattern = Patterns.forRegex("""^(.+)\.0\.(kt|kts)$"""))
         }
 
-        testClass<AbstractKotlinFindUsagesWithLibraryFirTest> {
+        testClass<AbstractKotlinFindUsagesWithLibraryFirTest>(junit5 = Junit5Suite()) {
             model("libraryUsages", pattern = Patterns.forRegex("""^(.+)\.0\.(kt|java)$"""))
         }
 
-        testClass<AbstractKotlinFindUsagesWithStdlibFirTest> {
+        testClass<AbstractKotlinFindUsagesWithStdlibFirTest>(junit5 = Junit5Suite()) {
             model("stdlibUsages", pattern = Patterns.forRegex("""^(.+)\.0\.kt$"""))
         }
 
-        testClass<AbstractKotlinGroupUsagesBySimilarityFirTest> {
+        testClass<AbstractKotlinGroupUsagesBySimilarityFirTest>(junit5 = Junit5Suite()) {
             model("similarity/grouping", pattern = KT)
         }
 
-        testClass<AbstractKotlinGroupUsagesBySimilarityFeaturesFirTest> {
+        testClass<AbstractKotlinGroupUsagesBySimilarityFeaturesFirTest>(junit5 = Junit5Suite()) {
             model("similarity/features", pattern = KT)
         }
 
-        testClass<AbstractKotlinScriptFindUsagesFirTest> {
+        testClass<AbstractKotlinScriptFindUsagesFirTest>(junit5 = Junit5Suite()) {
             model("kotlinScript", pattern = Patterns.forRegex("""^(.+)\.0\.kts$"""))
         }
 
-        testClass<AbstractFindUsagesMultiModuleFirTest> {
+        testClass<AbstractFindUsagesMultiModuleFirTest>(junit5 = Junit5Suite()) {
             model("../multiModuleFindUsages", isRecursive = false, pattern = DIRECTORY)
         }
     }
 
     testGroup("fir/tests", category = CODE_INSIGHT) {
-        testClass<AbstractK2ErrorDescriptorTest> {
+        testClass<AbstractK2ErrorDescriptorTest>(junit5 = Junit5Suite()) {
             model("../../../idea/tests/testData/editor/errorDescription", pattern = Patterns.forRegex("""^([^_]+)\.(kt|java)$"""))
         }
 
-        testClass<AbstractFirQuickDocTest> {
+        testClass<AbstractFirQuickDocTest>(junit5 = Junit5Suite()) {
             model(
                 "../../../idea/tests/testData/editor/quickDoc",
                 pattern = Patterns.forRegex("""^([^_]+)\.(kt|java)$"""),
@@ -739,112 +766,112 @@ private fun assembleWorkspace(): TWorkspace = workspace() {
                 excludedDirectories = listOf("dependencies")
             )
         }
-        testClass<AbstractFirQuickDocMultiplatformTest> {
+        testClass<AbstractFirQuickDocMultiplatformTest>(junit5 = Junit5Suite()) {
             model("../../../idea/tests/testData/editor/quickDoc/multiplatform", pattern = Patterns.forRegex("""^([^_]+)\.(kt|java)$"""))
         }
     }
 
     testGroup("fir/tests") {
-        testClass<AbstractK2ReferenceResolveWithResolveExtensionTest> {
+        testClass<AbstractK2ReferenceResolveWithResolveExtensionTest>(junit5 = Junit5Suite()) {
             model("extensions/references", pattern = KT_WITHOUT_DOTS)
         }
-        testClass<AbstractAdditionalKDocResolutionProviderTest> {
+        testClass<AbstractAdditionalKDocResolutionProviderTest>(junit5 = Junit5Suite()) {
             model("resolve/additionalKDocReference", pattern = KT_WITHOUT_DOTS)
         }
     }
 
     testGroup("fir/tests", category = HIGHLIGHTING) {
-        testClass<AbstractHLImplementationSearcherTest> {
+        testClass<AbstractHLImplementationSearcherTest>(junit5 = Junit5Suite()) {
             model("search/implementations", pattern = KT_WITHOUT_DOTS)
         }
 
-        testClass<AbstractScopeEnlargerTest> {
+        testClass<AbstractScopeEnlargerTest>(junit5 = Junit5Suite()) {
             model("search/scopeEnlarger", pattern = KT_WITHOUT_DOTS)
         }
 
-        testClass<AbstractKotlinBuiltInsResolveScopeEnlargerTest> {
+        testClass<AbstractKotlinBuiltInsResolveScopeEnlargerTest>(junit5 = Junit5Suite()) {
             model("search/builtInsScopeEnlarger", pattern = KT_WITHOUT_DOTS)
         }
 
-        testClass<AbstractK2MultiModuleHighlightingTest> {
+        testClass<AbstractK2MultiModuleHighlightingTest>(junit5 = Junit5Suite()) {
             model("resolve/anchors", isRecursive = false, pattern = Patterns.forRegex("^([^\\._]+)$"))
         }
 
-        testClass<AbstractK2KmpLightFixtureHighlightingTest> {
+        testClass<AbstractK2KmpLightFixtureHighlightingTest>(junit5 = Junit5Suite()) {
             model("kmp/highlighting", pattern = KT_WITHOUT_DOTS)
         }
     }
 
     testGroup("fir/tests", category = COMPLETION) {
-        testClass<AbstractK2JvmBasicCompletionTestWithResolveExtension> {
+        testClass<AbstractK2JvmBasicCompletionTestWithResolveExtension>(junit5 = Junit5Suite()) {
             model("extensions/completion", pattern = KT_WITHOUT_DOTS)
         }
     }
 
     testGroup("uast/uast-kotlin-fir/tests") {
-        testClass<AbstractFirUastDeclarationTest> {
+        testClass<AbstractFirUastDeclarationTest>(junit5 = Junit5Suite()) {
             model("declaration", pattern = KT_OR_KTS)
         }
 
-        testClass<AbstractFirUastTypesTest> {
+        testClass<AbstractFirUastTypesTest>(junit5 = Junit5Suite()) {
             model("type")
         }
 
-        testClass<AbstractFirUastValuesTest> {
+        testClass<AbstractFirUastValuesTest>(junit5 = Junit5Suite()) {
             model("value")
         }
     }
 
     testGroup("uast/uast-kotlin-fir/tests", testDataPath = "../../uast-kotlin/tests/testData") {
-        testClass<AbstractFirLegacyUastDeclarationTest> {
+        testClass<AbstractFirLegacyUastDeclarationTest>(junit5 = Junit5Suite()) {
             model("")
         }
 
-        testClass<AbstractFirLegacyUastIdentifiersTest> {
+        testClass<AbstractFirLegacyUastIdentifiersTest>(junit5 = Junit5Suite()) {
             model("")
         }
 
-        testClass<AbstractFirLegacyUastResolveEverythingTest> {
+        testClass<AbstractFirLegacyUastResolveEverythingTest>(junit5 = Junit5Suite()) {
             model("")
         }
 
-        testClass<AbstractFirLegacyUastTypesTest> {
+        testClass<AbstractFirLegacyUastTypesTest>(junit5 = Junit5Suite()) {
             model("")
         }
 
-        testClass<AbstractFirLegacyUastValuesTest> {
+        testClass<AbstractFirLegacyUastValuesTest>(junit5 = Junit5Suite()) {
             model("")
         }
     }
 
     testGroup("copyright/fir-tests", testDataPath = "../../copyright/tests/testData", category = CODE_INSIGHT) {
-        testClass<AbstractFirUpdateKotlinCopyrightTest> {
-            model("update", pattern = KT_OR_KTS, testMethodName = "doTest")
+        testClass<AbstractFirUpdateKotlinCopyrightTest>(junit5 = Junit5Suite()) {
+            model("update", pattern = KT_OR_KTS)
         }
     }
 
     testGroup("j2k/k2/tests", testDataPath = "../../shared/tests/testData", category = J2K) {
-        testClass<AbstractK2JavaToKotlinConverterSingleFileTest> {
+        testClass<AbstractK2JavaToKotlinConverterSingleFileTest>(junit5 = Junit5Suite()) {
             model("newJ2k", pattern = Patterns.forRegex("""^([^.]+)\.java$"""))
         }
 
-        testClass<AbstractK2JavaToKotlinConverterSingleFileFullJDKTest> {
+        testClass<AbstractK2JavaToKotlinConverterSingleFileFullJDKTest>(junit5 = Junit5Suite()) {
             model("fullJDK", pattern = Patterns.forRegex("""^([^.]+)\.java$"""))
         }
 
-        testClass<AbstractK2JavaToKotlinConverterPartialTest> {
+        testClass<AbstractK2JavaToKotlinConverterPartialTest>(junit5 = Junit5Suite()) {
             model("partialConverter", pattern = Patterns.forRegex("""^([^.]+)\.java$"""))
         }
 
-        testClass<AbstractK2JavaToKotlinConverterMultiFileTest>(commonSuite = false) {
+        testClass<AbstractK2JavaToKotlinConverterMultiFileTest>(commonSuite = false, junit5 = Junit5Suite()) {
             model("multiFile", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractK2JavaToKotlinCopyPasteConversionTest>(commonSuite = false) {
+        testClass<AbstractK2JavaToKotlinCopyPasteConversionTest>(commonSuite = false, junit5 = Junit5Suite()) {
             model("copyPaste", pattern = Patterns.forRegex("""^([^.]+)\.java$"""))
         }
 
-        testClass<AbstractK2TextJavaToKotlinCopyPasteConversionTest>(commonSuite = false) {
+        testClass<AbstractK2TextJavaToKotlinCopyPasteConversionTest>(commonSuite = false, junit5 = Junit5Suite()) {
             model("copyPastePlainText", pattern = Patterns.forRegex("""^([^.]+)\.txt$"""))
         }
     }

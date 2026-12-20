@@ -1,5 +1,13 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+jps_test(
+    name = "kotlin-completion-tests-shared_test",
+    tags = ["kotlin-tests"],
+    runtime_deps = [":kotlin-completion-tests-shared_test_lib"],
+)
+### skip generation section `test kotlin.completion.tests.shared`
 
 ### auto-generated section `build kotlin.completion.tests.shared` start
 jvm_library(
@@ -18,7 +26,8 @@ jvm_library(
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
         "@lib//:kotlinc-kotlin-compiler-tests",
         "//libraries/guava",
         "//platform/analysis-api:analysis",
@@ -40,31 +49,24 @@ jvm_library(
         "//plugins/kotlin/base/analysis",
         "//plugins/kotlin/formatter",
         "//plugins/kotlin/completion/api",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/tests-common:common-testFramework",
+        "//plugins/kotlin/test-framework",
         "//platform/analysis-impl",
         "//platform/service-container",
         "//plugins/kotlin/intellij.kotlin.base.test:base-test_test_lib",
         "//jps/model-api:model",
         "//platform/util:util-ui",
-        "//libraries/junit4",
+        "//libraries/junit6",
+        "//libraries/kotlinx/coroutines/core",
         "//plugins/kotlin/completion/impl-k2:kotlin-completion-impl",
     ],
 )
 ### auto-generated section `build kotlin.completion.tests.shared` end
 
 ### auto-generated section `iml kotlin.completion.tests.shared` start
-exports_files(
-    [
-        "kotlin.completion.tests.shared.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "kotlin.completion.tests.shared",
+    resources = False,
+    target = "kotlin-completion-tests-shared_test_lib",
 )
 ### auto-generated section `iml kotlin.completion.tests.shared` end
-
-### auto-generated section `test kotlin.completion.tests.shared` start
-jps_test(
-    name = "kotlin-completion-tests-shared_test",
-    runtime_deps = [":kotlin-completion-tests-shared_test_lib"],
-)
-### auto-generated section `test kotlin.completion.tests.shared` end

@@ -21,6 +21,7 @@ import org.jetbrains.jps.model.library.JpsLibrary
 import org.jetbrains.jps.model.library.JpsOrderRootType
 import org.jetbrains.jps.model.library.sdk.JpsSdk
 import org.jetbrains.jps.util.JpsPathUtil
+import org.jetbrains.kotlin.cli.common.CompilerSystemProperties
 import org.jetbrains.kotlin.config.CompilerSettings
 import org.jetbrains.kotlin.config.IncrementalCompilation
 import org.jetbrains.kotlin.config.KotlinFacetSettings
@@ -45,14 +46,15 @@ abstract class AbstractKotlinJpsIncrementalTest : JpsBuildTestBase() {
 
   /** The implementation that the cases compile with. A subclass runs the same cases with another one. */
   protected open val btaImplementation: KotlinBtaImplementation
-    get() = KotlinBtaImplementation.CURRENT
+    get() = KotlinBtaImplementation.BOOTSTRAP
 
-  override fun shouldRunTest(): Boolean = super.shouldRunTest() && !btaImplementation.duplicatesCurrent
+  override fun shouldRunTest(): Boolean = super.shouldRunTest() && !btaImplementation.duplicatesBootstrap
 
   @BeforeEach
   fun setUpKotlinJpsIncrementalTest() {
     System.setProperty(GlobalOptions.DEPENDENCY_GRAPH_ENABLED, "true")
     System.setProperty(IncrementalCompilation.INCREMENTAL_COMPILATION_JVM_PROPERTY, "true")
+    CompilerSystemProperties.COMPILE_DAEMON_ENABLED_PROPERTY.clear()
     btaImplementation.install()
   }
 

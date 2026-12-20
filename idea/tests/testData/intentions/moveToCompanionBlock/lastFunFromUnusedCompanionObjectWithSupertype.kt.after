@@ -1,0 +1,13 @@
+// COMPILER_ARGUMENTS: -Xcompanion-blocks
+
+open class Base
+
+class Foo {
+    companion object : Base() {
+    }
+
+    companion {
+        fun foo() {
+        }
+    }
+}

@@ -23,10 +23,11 @@
     <module name="intellij.kotlin.searching"/>
     <module name="intellij.libraries.guava"/>
     <module name="intellij.libraries.kotlin.reflect"/>
-    <module name="intellij.libraries.kotlinc.analysis.api"/>
-    <module name="intellij.libraries.kotlinc.analysis.api.k2"/>
-    <module name="intellij.libraries.kotlinc.kotlin.compiler.common"/>
-    <module name="intellij.libraries.kotlinc.symbol.light.classes"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.syntax.surface"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.surface"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.implementation"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.implementation.light.classes"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.fir.diagnostics"/>
     <module name="intellij.platform.analysis"/>
     <module name="intellij.platform.codeStyle"/>
     <module name="intellij.platform.core"/>
@@ -1125,6 +1126,13 @@
 
     <intentionAction>
       <language>kotlin</language>
+      <className>org.jetbrains.kotlin.idea.codeinsight.intentions.ConvertWillBecomeValueToValueClassIntention</className>
+      <bundleName>messages.KotlinBundle</bundleName>
+      <categoryKey>group.names.kotlin</categoryKey>
+    </intentionAction>
+
+    <intentionAction>
+      <language>kotlin</language>
       <className>org.jetbrains.kotlin.idea.codeinsight.intentions.branchedTransformations.UnfoldAssignmentToIfIntention</className>
       <bundleName>messages.KotlinBundle</bundleName>
       <categoryKey>group.names.kotlin</categoryKey>
@@ -1255,14 +1263,6 @@
       <bundleName>messages.KotlinBundle</bundleName>
       <categoryKey>group.names.kotlin</categoryKey>
     </intentionAction>
-    <localInspection implementationClass="org.jetbrains.kotlin.idea.codeinsight.intentions.RemoveEmptyPrimaryConstructorInspection"
-                     groupPath="Kotlin"
-                     groupBundle="messages.KotlinBundle" groupKey="group.names.redundant.constructs"
-                     enabledByDefault="true"
-                     cleanupTool="true"
-                     level="WEAK WARNING"
-                     language="kotlin" editorAttributes="NOT_USED_ELEMENT_ATTRIBUTES"
-                     key="inspection.remove.empty.primary.constructor.display.name" bundle="messages.KotlinBundle"/>
     <intentionAction>
       <!--TODO move to intentions-shared after NestedLambdaShadowedImplicitParameterInspection is migrated -->
       <language>kotlin</language>

@@ -20,17 +20,16 @@ import com.intellij.ui.HoverHyperlinkLabel
 import com.intellij.ui.dsl.listCellRenderer.listCellRenderer
 import com.intellij.util.ui.FormBuilder
 import com.intellij.util.ui.ThreeStateCheckBox
-import com.intellij.util.xmlb.annotations.Transient
 import org.jetbrains.kotlin.cli.common.arguments.Argument
 import org.jetbrains.kotlin.cli.common.arguments.CommonCompilerArguments
-import org.jetbrains.kotlin.cli.common.arguments.CommonCompilerArgumentsConfigurator
 import org.jetbrains.kotlin.cli.common.arguments.Freezable
 import org.jetbrains.kotlin.cli.common.arguments.K2JSCompilerArguments
 import org.jetbrains.kotlin.cli.common.arguments.K2JVMCompilerArguments
 import org.jetbrains.kotlin.cli.common.arguments.copyCommonCompilerArguments
+import org.jetbrains.kotlin.cli.common.arguments.getFatalDiagnosticsMessage
+import org.jetbrains.kotlin.cli.common.arguments.hasFatalError
 import org.jetbrains.kotlin.cli.common.arguments.parseCommandLineArguments
 import org.jetbrains.kotlin.cli.common.arguments.unfrozen
-import org.jetbrains.kotlin.cli.common.arguments.validateArguments
 import org.jetbrains.kotlin.compilerRunner.copyProperties
 import org.jetbrains.kotlin.compilerRunner.mergeBeans
 import org.jetbrains.kotlin.config.CompilerSettings
@@ -157,10 +156,6 @@ class KotlinFacetEditorGeneralTab(
         fun initialize() {
             class CommonCompilerArgumentsHolder: CommonCompilerArguments() {
                 override fun copyOf(): Freezable = copyCommonCompilerArguments(this, CommonCompilerArgumentsHolder())
-
-                @get:Transient
-                @field:kotlin.jvm.Transient
-                override val configurator: CommonCompilerArgumentsConfigurator = CommonCompilerArgumentsConfigurator()
             }
             if (isMultiEditor) {
                 editableCommonArguments = CommonCompilerArgumentsHolder()
@@ -332,7 +327,9 @@ class KotlinFacetEditorGeneralTab(
             val argumentClass = primaryArguments.javaClass
             val additionalArguments = argumentClass.getDeclaredConstructor().newInstance().apply {
                 parseCommandLineArguments(splitArgumentString(editor.compilerConfigurable.additionalArgsOptionsField.text), this)
-                validateArguments(errors)?.let { message -> return ValidationResult(message) }
+                if (diagnostics.hasFatalError) {
+                    return ValidationResult(@Suppress("HardCodedStringLiteral") getFatalDiagnosticsMessage())
+                }
             }
             val emptyArguments = argumentClass.getDeclaredConstructor().newInstance()
             val fieldNamesToCheck = getExposedFacetFields(platform.idePlatformKind)

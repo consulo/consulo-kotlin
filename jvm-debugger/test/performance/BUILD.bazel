@@ -1,5 +1,24 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
+load("@community//plugins/kotlin:kotlin_test_dependencies.bzl", "all_test_dep_targets")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+jps_test(
+    name = "kotlin-jvm-debugger-performance-test_test",
+    data = [
+        "@community//plugins/kotlin/jvm-debugger/test:testData",
+    ] + all_test_dep_targets,
+    jvm_flags = [
+        "-Didea.performance.tests=true",
+    ],
+    tags = [
+        "performance-unit-test",
+    ],
+    runtime_deps = [
+        ":kotlin-jvm-debugger-performance-test_test_lib",
+    ],
+)
+### skip generation section `test intellij.kotlin.jvm.debugger.performance.test`
 
 ### auto-generated section `build intellij.kotlin.jvm.debugger.performance.test` start
 jvm_library(
@@ -30,7 +49,7 @@ jvm_library(
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
         "@lib//:kotlinc-kotlin-compiler-tests",
         "//java/debugger/jb-jdi:java-debugger-libraries-jb-jdi",
         "//platform/core-ui",
@@ -42,33 +61,23 @@ jvm_library(
         "//java/debugger/impl",
         "//java/testFramework",
         "//plugins/kotlin/base/testFramework",
-        "//plugins/kotlin/jvm-debugger/testFramework:testFramework_test_lib",
+        "//plugins/kotlin/jvm-debugger/testFramework",
         "//plugins/kotlin/base/plugin",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
+        "//plugins/kotlin/tests-common:common-testFramework",
         "//platform/core-impl",
         "//platform/core-api:core",
-        "//plugins/kotlin/jvm-debugger/test/k2/testFramework:testFramework_test_lib",
-        "//libraries/junit4",
+        "//plugins/kotlin/jvm-debugger/test/k2/testFramework",
+        "//libraries/junit6",
+        "//platform/testFramework/junit5",
         "//platform/scratch/plugin",
     ],
 )
 ### auto-generated section `build intellij.kotlin.jvm.debugger.performance.test` end
 
 ### auto-generated section `iml intellij.kotlin.jvm.debugger.performance.test` start
-exports_files(
-    [
-        "intellij.kotlin.jvm.debugger.performance.test.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.jvm.debugger.performance.test",
+    resources = False,
+    target = "kotlin-jvm-debugger-performance-test_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.jvm.debugger.performance.test` end
-
-### auto-generated section `test intellij.kotlin.jvm.debugger.performance.test` start
-jps_test(
-    name = "kotlin-jvm-debugger-performance-test_test",
-    runtime_deps = [
-        ":kotlin-jvm-debugger-performance-test_test_lib",
-        "//:main",
-    ],
-)
-### auto-generated section `test intellij.kotlin.jvm.debugger.performance.test` end

@@ -12,7 +12,9 @@ import org.intellij.plugins.intelliLang.inject.InjectedLanguage
 import org.intellij.plugins.intelliLang.inject.InjectorUtils
 import org.intellij.plugins.intelliLang.inject.registerSupport
 import org.jetbrains.annotations.ApiStatus
+import org.jetbrains.kotlin.idea.KotlinLanguage
 import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.parsing.KotlinParserDefinition
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtBlockStringTemplateEntry
 import org.jetbrains.kotlin.psi.KtElement
@@ -21,7 +23,6 @@ import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtLiteralStringTemplateEntry
 import org.jetbrains.kotlin.psi.KtSimpleNameStringTemplateEntry
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression
-import org.jetbrains.kotlin.utils.addToStdlib.firstIsInstanceOrNull
 
 private const val NO_VALUE_NAME = "missingValue"
 
@@ -35,7 +36,7 @@ abstract class KotlinLanguageInjectionPerformerBase : LanguageInjectionPerformer
         if (context !is KtElement || !isSupportedElement(context)) return false
 
         val support = InjectorUtils.getActiveInjectionSupports()
-            .firstIsInstanceOrNull<KotlinLanguageInjectionSupportBase>() ?: return false
+            .firstNotNullOfOrNull { it as? KotlinLanguageInjectionSupportBase } ?: return false
 
         val language = InjectorUtils.getLanguageByString(injection.injectedLanguageId) ?: return false
 
@@ -44,7 +45,8 @@ abstract class KotlinLanguageInjectionPerformerBase : LanguageInjectionPerformer
 
         if (parts.ranges.isEmpty()) return false
 
-        InjectorUtils.registerInjection(language, file, parts.ranges, registrar) {
+        val fileExtension = if (language == KotlinLanguage.INSTANCE) KotlinParserDefinition.STD_SCRIPT_SUFFIX else null
+        InjectorUtils.registerInjection(language, file, parts.ranges, registrar, fileExtension) {
             it.registerSupport(support, false)
                 .frankensteinInjection(parts.isUnparsable)
         }

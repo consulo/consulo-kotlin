@@ -12,8 +12,7 @@ import com.intellij.psi.util.findParentOfType
 import com.intellij.util.text.UniqueNameGenerator
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.expressions.expectedType
-import org.jetbrains.kotlin.analysis.api.renderer.render
-import org.jetbrains.kotlin.analysis.api.renderer.types.impl.KaTypeRendererForSource
+import org.jetbrains.kotlin.analysis.api.rendering.KaRenderer
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassKind
@@ -28,6 +27,7 @@ import org.jetbrains.kotlin.analysis.api.types.KaTypeParameterType
 import org.jetbrains.kotlin.analysis.api.types.classId
 import org.jetbrains.kotlin.analysis.api.types.expandedSymbol
 import org.jetbrains.kotlin.descriptors.Visibilities
+import org.jetbrains.kotlin.idea.codeinsight.utils.ValueClassMemberGenerationUtils.isFullValueClass
 import org.jetbrains.kotlin.idea.codeinsight.utils.containsStarProjections
 import org.jetbrains.kotlin.idea.codeinsight.utils.isEnum
 import org.jetbrains.kotlin.idea.codeinsight.utils.isInheritable
@@ -42,6 +42,8 @@ import org.jetbrains.kotlin.idea.quickfix.createFromUsage.ClassKind
 import org.jetbrains.kotlin.idea.quickfix.createFromUsage.CreateClassUtil.checkClassName
 import org.jetbrains.kotlin.idea.quickfix.createFromUsage.CreateClassUtil.isQualifierExpected
 import org.jetbrains.kotlin.idea.refactoring.canRefactorElement
+import org.jetbrains.kotlin.idea.util.renderToStringIfPresent
+import org.jetbrains.kotlin.idea.util.withShortDenotableSupertypes
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.name.StandardClassIds
 import org.jetbrains.kotlin.psi.KtCallElement
@@ -72,8 +74,6 @@ import org.jetbrains.kotlin.psi.psiUtil.getQualifiedElementSelector
 import org.jetbrains.kotlin.psi.psiUtil.isPrivate
 import org.jetbrains.kotlin.psi.psiUtil.parents
 import org.jetbrains.kotlin.psi.psiUtil.visibilityModifierTypeOrDefault
-import org.jetbrains.kotlin.types.Variance
-import org.jetbrains.kotlin.utils.ifEmpty
 
 object K2CreateClassFromUsageBuilder {
     fun generateCreateClassActions(element: KtElement): List<IntentionAction> {
@@ -85,7 +85,7 @@ object K2CreateClassFromUsageBuilder {
             val superClass: KtClass? = expectedType?.kaType?.convertToClass()
 
             val superClassSymbol = superClass?.classSymbol ?: (expectedType?.kaType as? KaClassType)?.symbol as? KaClassSymbol
-            val superClassName: String? = expectedType?.kaType?.render(KaTypeRendererForSource.WITH_SHORT_NAMES, Variance.OUT_VARIANCE)
+            val superClassName: String? = KaRenderer.withShortDenotableSupertypes.renderToStringIfPresent(expectedType?.kaType)
             val isAny = superClassSymbol?.classId == StandardClassIds.Any
             val returnTypeString: String = if (superClass == null || superClassName == null || isAny) ""
                 else if (superClass.isInterface()) ": $superClassName" else ": $superClassName()"
@@ -148,7 +148,7 @@ object K2CreateClassFromUsageBuilder {
         val superTypeList = PsiTreeUtil.getParentOfType(element, KtSuperTypeList::class.java, false, KtTypeArgumentList::class.java) ?: return false
 
         val ktClass = superTypeList.findParentOfType<KtClass>(strict = false) ?: return false
-        return ktClass.isAnnotation() || ktClass.isEnum() || ktClass.isInline()
+        return ktClass.isAnnotation() || ktClass.isEnum() || ktClass.isInline() || ktClass.isValue() && !ktClass.isFullValueClass()
     }
 
     internal class ParamListRenderResult(val renderedParamList: String, val candidateList: List<CreateKotlinCallableAction.ParamCandidate>, val primaryConstructorVisibilityModifier: String?)

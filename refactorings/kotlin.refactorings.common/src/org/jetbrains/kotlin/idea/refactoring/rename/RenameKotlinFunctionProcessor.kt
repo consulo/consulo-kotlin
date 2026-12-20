@@ -2,6 +2,7 @@
 
 package org.jetbrains.kotlin.idea.refactoring.rename
 
+import com.intellij.model.SymbolPointer
 import com.intellij.openapi.application.runReadAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.project.Project
@@ -12,7 +13,9 @@ import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiReference
 import com.intellij.psi.search.SearchScope
 import com.intellij.refactoring.listeners.RefactoringElementListener
-import com.intellij.refactoring.rename.DelegatingHeadlessRenamePsiElementProcessor
+import com.intellij.refactoring.modplan.ModPlanOption
+import com.intellij.refactoring.modplan.ModPlanOptionValues
+import com.intellij.refactoring.modplan.ModPlanQuestion
 import com.intellij.refactoring.rename.PsiElementRenameHandler
 import com.intellij.refactoring.rename.RenameDialog
 import com.intellij.refactoring.rename.RenameJavaMethodProcessor
@@ -20,6 +23,8 @@ import com.intellij.refactoring.rename.RenameProcessor
 import com.intellij.refactoring.util.CommonRefactoringUtil
 import com.intellij.usageView.UsageInfo
 import com.intellij.util.SmartList
+import com.intellij.util.concurrency.annotations.RequiresEdt
+import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.kotlin.asJava.elements.KtLightElement
 import org.jetbrains.kotlin.asJava.elements.KtLightMethod
 import org.jetbrains.kotlin.asJava.namedUnwrappedElement
@@ -36,7 +41,7 @@ import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.psiUtil.quoteIfNeeded
 
-open class RenameKotlinFunctionProcessor : RenameKotlinPsiProcessor(), DelegatingHeadlessRenamePsiElementProcessor {
+open class RenameKotlinFunctionProcessor : RenameKotlinPsiProcessor() {
 
     private val javaMethodProcessorInstance = RenameJavaMethodProcessor()
 
@@ -102,22 +107,17 @@ open class RenameKotlinFunctionProcessor : RenameKotlinPsiProcessor(), Delegatin
         substituteElementToRename(element, editor, askUser = true)
 
     /**
-     * The base declarations, when [element] overrides something.
-     *
-     * Kotlin asks the user here whether to rename the base declaration. This answers that question
-     * with yes, so that the code stays consistent.
-     */
-    override fun substituteElementToRenameHeadless(element: PsiElement): PsiElement? =
-        substituteElementToRename(element, null, askUser = false)
-
-    /**
      * The element to rename instead of [element].
      *
-     * @param askUser false answers the base-declaration question with the base declarations, and
+     * For example, `Worker.run` overrides `Runner.run`. With `askUser` false, `renameBase` true gives `Runner.run`, and false gives
+     * `Worker.run`. `Bar.oldName` of `class Bar : BaseOne, BaseTwo` gives a wrapper of both base declarations, so all three are renamed.
+     *
+     * @param askUser false answers the base-declaration question with [renameBase], and
      *                reports an error through the return value instead of a hint.
-     *                [substituteElementToRenameHeadless] passes false.
+     *                [ModPlanKotlinFunctionRenameProvider] passes false.
+     * @param renameBase the answer to the base-declaration question when [askUser] is false: false renames [element] alone
      */
-    private fun substituteElementToRename(element: PsiElement, editor: Editor?, askUser: Boolean): PsiElement? {
+    internal fun substituteElementToRename(element: PsiElement, editor: Editor?, askUser: Boolean, renameBase: Boolean = true): PsiElement? {
         substituteForExpectOrActual(element)?.let { return it }
 
         val deepestSuperMethods = runProcessWithProgressIfOnEdt(
@@ -132,11 +132,18 @@ open class RenameKotlinFunctionProcessor : RenameKotlinPsiProcessor(), Delegatin
         val substitutedJavaElement = when {
             deepestSuperMethods.isEmpty() -> return element
             element is PsiMethod -> {
-                javaMethodProcessorInstance.substituteElementToRename(element, editor, askUser)
+                RenameJavaMethodProcessor.substituteElementToRename(element, editor, askUser, renameBase)
             }
             else -> {
                 val declaration = element.unwrapped as? KtNamedFunction ?: return element
-                val chosenElements = selectSuperMethods(declaration, deepestSuperMethods, askUser)
+                // With no user, the answer decides: yes chooses the base declarations, no the declaration alone.
+                //   Worker.run, askUser false, renameBase true   -> [Runner.run]
+                //   Worker.run, askUser false, renameBase false  -> [Worker.run]
+                val chosenElements = if (askUser || renameBase) {
+                    selectSuperMethods(declaration, deepestSuperMethods, askUser)
+                } else {
+                    listOf(declaration)
+                }
                 if (chosenElements.size > 1) FunctionWithSupersWrapper(declaration, chosenElements) else chosenElements.firstOrNull() ?: element
             }
         }
@@ -147,6 +154,7 @@ open class RenameKotlinFunctionProcessor : RenameKotlinPsiProcessor(), Delegatin
 
         if (substitutedJavaElement == null) return element
         // canRename shows an error hint. A caller with no user reports the message itself.
+        // A base declaration that the rename refuses is not the substitute: the element is renamed alone.
         val renamable = if (askUser) {
             canRename(element.project, editor, substitutedJavaElement)
         } else {
@@ -304,4 +312,68 @@ open class RenameKotlinFunctionProcessor : RenameKotlinPsiProcessor(), Delegatin
         return processFoundReferences(element, references)
     }
 
+}
+
+/**
+ * The rename on the ModPlan engine of the elements that [RenameKotlinFunctionProcessor] renames: a function and its light method. The
+ * processor asks the question about the base declaration with a dialog, so this provider asks it as a ModPlan question.
+ *
+ * For example, the question for `Worker.run`, which overrides `Runner.run`, and what each answer renames:
+ * ```
+ * open class Runner { open fun run() {} }
+ * class Worker : Runner() { override fun run() {} }   // rename Worker.run to execute
+ * // the answer yes: Runner.run and Worker.run are renamed to execute
+ * // the answer no: Worker.run is renamed alone, and it loses `override`
+ * ```
+ */
+@ApiStatus.Internal
+class ModPlanKotlinFunctionRenameProvider :
+    ModPlanKotlinRenameProvider<RenameKotlinFunctionProcessor>(RenameKotlinFunctionProcessor()) {
+    /**
+     * As `substituteElementToRename` of the processor, with the answer to the base-declaration question instead of its dialog.
+     */
+    override fun substitute(element: PsiElement, answers: ModPlanOptionValues): PsiElement? =
+        processor.substituteElementToRename(element, null, askUser = false, answers.get(ModPlanKotlinRenameOptions.RENAME_BASE_DECLARATION))
+
+    /**
+     * The base-declaration question with the dialog of the legacy rename; the chooser of the base provider is its fallback.
+     */
+    override fun createQuestionsBeforeSubstitute(subject: SymbolPointer, element: PsiElement): List<ModPlanQuestion> =
+        super.createQuestionsBeforeSubstitute(subject, element).map { question ->
+            @Suppress("UNCHECKED_CAST")
+            if (question is ModPlanQuestion.Chooser<*>) {
+                BaseFunctionQuestion(subject, question as ModPlanQuestion.Chooser<Boolean>)
+            }
+            else {
+                question
+            }
+        }
+
+    /**
+     * The question "rename the base declarations instead?". Its answer is [ModPlanKotlinRenameOptions.RENAME_BASE_DECLARATION].
+     *
+     * For example, the dialog of `Worker.run`: the answer yes gives true, so `Runner.run` is renamed; the answer no, and a cancel of the
+     * dialog, give false, so `Worker.run` is renamed alone.
+     *
+     * @property fallback the chooser for a client without the dialog of `substituteElementToRename`
+     */
+    private inner class BaseFunctionQuestion(
+        private val subject: SymbolPointer,
+        private val fallback: ModPlanQuestion.Chooser<Boolean>,
+    ) : ModPlanQuestion.Custom {
+        override fun options(): List<ModPlanOption<*>> = listOf(ModPlanKotlinRenameOptions.RENAME_BASE_DECLARATION)
+
+        /** Shows the dialog of `substituteElementToRename`. A cancel of the dialog renames the function alone, as the legacy rename does. */
+        @RequiresEdt
+        override fun ask(project: Project, currentValues: ModPlanOptionValues): ModPlanOptionValues? {
+            val element = subject.element() ?: return currentValues
+            // The answer is whether the processor substituted the element.
+            //   Worker.run, the dialog answered yes  -> substituted is Runner.run: true
+            //   Worker.run, no or cancel             -> substituted is Worker.run: false
+            val substituted = processor.substituteElementToRename(element, null, askUser = true) ?: return null
+            return currentValues.with(ModPlanKotlinRenameOptions.RENAME_BASE_DECLARATION, substituted != element)
+        }
+
+        override fun fallback(): ModPlanQuestion.Chooser<Boolean> = fallback
+    }
 }

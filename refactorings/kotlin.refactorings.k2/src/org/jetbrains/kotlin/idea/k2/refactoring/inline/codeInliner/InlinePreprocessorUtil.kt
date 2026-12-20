@@ -6,19 +6,22 @@ import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiJavaFile
 import com.intellij.psi.PsiMember
+import com.intellij.psi.util.isAncestor
 import org.jetbrains.kotlin.analysis.api.components.dispatchReceiverType
-import org.jetbrains.kotlin.analysis.api.components.returnType
 import org.jetbrains.kotlin.analysis.api.expressions.expressionType
+import org.jetbrains.kotlin.analysis.api.expressions.returnType
 import org.jetbrains.kotlin.analysis.api.javaInterop.callableSymbol
 import org.jetbrains.kotlin.analysis.api.javaInterop.namedClassSymbol
 import org.jetbrains.kotlin.analysis.api.permissions.KaAllowAnalysisFromWriteAction
 import org.jetbrains.kotlin.analysis.api.permissions.KaAllowAnalysisOnEdt
 import org.jetbrains.kotlin.analysis.api.permissions.allowAnalysisFromWriteAction
 import org.jetbrains.kotlin.analysis.api.permissions.allowAnalysisOnEdt
-import org.jetbrains.kotlin.analysis.api.renderer.render
+import org.jetbrains.kotlin.analysis.api.rendering.KaRenderer
+import org.jetbrains.kotlin.analysis.api.rendering.renderToString
 import org.jetbrains.kotlin.analysis.api.resolution.KaImplicitReceiverValue
 import org.jetbrains.kotlin.analysis.api.resolution.KaSmartCastedReceiverValue
 import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbol
 import org.jetbrains.kotlin.analysis.api.resolution.simple
 import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
@@ -41,10 +44,12 @@ import org.jetbrains.kotlin.idea.base.analysis.api.utils.unwrapSmartCasts
 import org.jetbrains.kotlin.idea.base.projectStructure.getKaModule
 import org.jetbrains.kotlin.idea.base.psi.kotlinFqName
 import org.jetbrains.kotlin.idea.codeinsight.utils.addTypeArguments
+import org.jetbrains.kotlin.idea.codeinsight.utils.getLabelToBeReferencedByThis
 import org.jetbrains.kotlin.idea.codeinsight.utils.getRenderedTypeArguments
 import org.jetbrains.kotlin.idea.k2.refactoring.getThisQualifier
 import org.jetbrains.kotlin.idea.k2.refactoring.util.ConvertReferenceToLambdaUtil
 import org.jetbrains.kotlin.idea.refactoring.inline.codeInliner.CodeToInline
+import org.jetbrains.kotlin.idea.refactoring.inline.codeInliner.CodeToInline.SideReceiverUsage
 import org.jetbrains.kotlin.idea.refactoring.inline.codeInliner.InlineDataKeys.USER_CODE_KEY
 import org.jetbrains.kotlin.idea.refactoring.inline.codeInliner.MutableCodeToInline
 import org.jetbrains.kotlin.idea.refactoring.inline.codeInliner.ResolvedImportPath
@@ -55,6 +60,7 @@ import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.idea.util.ClassImportFilter
 import org.jetbrains.kotlin.idea.util.resolveSuccessfulExpressionCall
 import org.jetbrains.kotlin.idea.util.tryResolveExpressionCall
+import org.jetbrains.kotlin.idea.util.withQualifiedDenotableSupertypes
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -91,8 +97,6 @@ import org.jetbrains.kotlin.psi.psiUtil.isNull
 import org.jetbrains.kotlin.psi.psiUtil.parameterIndex
 import org.jetbrains.kotlin.psi.unpackFunctionLiteral
 import org.jetbrains.kotlin.resolve.ImportPath
-import org.jetbrains.kotlin.types.Variance
-import org.jetbrains.kotlin.utils.sure
 
 @OptIn(KaAllowAnalysisFromWriteAction::class, KaAllowAnalysisOnEdt::class)
 fun fullyExpandCall(
@@ -204,11 +208,10 @@ internal fun specifyFunctionLiteralTypesExplicitly(codeToInline: MutableCodeToIn
     val functionLiteralExpression = mainExpression.unpackFunctionLiteral(true)
     if (functionLiteralExpression != null) {
         val parameterString = analyze(functionLiteralExpression) { getExplicitLambdaSignature(functionLiteralExpression) }
-        if (parameterString != null) {
+        if (!parameterString.isNullOrEmpty()) {
             codeToInline.addPostInsertionAction(mainExpression) { inlinedExpression ->
-                val lambdaExpr = inlinedExpression.unpackFunctionLiteral(true).sure {
-                    "can't find function literal expression for " + inlinedExpression.text
-                }
+                val lambdaExpr = inlinedExpression.unpackFunctionLiteral(true)
+                    ?: throw AssertionError("can't find function literal expression for " + inlinedExpression.text)
                 specifyExplicitLambdaSignature(lambdaExpr, parameterString)
             }
         }
@@ -365,6 +368,12 @@ internal fun encodeInternalReferences(codeToInline: MutableCodeToInline, origina
 
         fun markToDeleteReceiver(receiverExpression: KtThisExpression) {
             analyze(receiverExpression) {
+                val symbol = receiverExpression.resolveSuccessfulSymbol()
+                val owner = (symbol as? KaReceiverParameterSymbol)?.owningCallableSymbol ?: symbol
+                val label = owner?.let { getLabelToBeReferencedByThis(it) }
+                    ?.takeIf { it.receiverProvidedBy.isAncestor(originalDeclaration, strict = true) }
+                    ?.receiverLabel?.takeUnless { it.isSpecial }
+
                 val originalCallableSymbol = ((originalDeclaration as? KtPropertyAccessor)?.property ?: originalDeclaration).symbol as? KaCallableSymbol ?: return
                 val originalDispatchReceiverType = originalCallableSymbol.dispatchReceiverType
                 val expressionType = receiverExpression.expressionType ?: return
@@ -372,16 +381,13 @@ internal fun encodeInternalReferences(codeToInline: MutableCodeToInline, origina
                 val thisAsDispatchReceiver = receiverSelectorExpression?.resolveSuccessfulExpressionCall()?.simple?.dispatchReceiver
                 if (thisAsDispatchReceiver is KaSmartCastedReceiverValue) return
                 val originalSymbolReceiverType = originalCallableSymbol.receiverType
-                if (originalDispatchReceiverType != null &&
-                    originalSymbolReceiverType != null && expressionType.semanticallyEquals(originalDispatchReceiverType)
-                ) {
+                val isDispatchReceiver = originalDispatchReceiverType != null && expressionType.semanticallyEquals(originalDispatchReceiverType)
+                if (originalSymbolReceiverType != null && isDispatchReceiver) {
                     receiverExpression.putCopyableUserData(CodeToInline.DELETE_RECEIVER_USAGE_KEY, Unit)
                 }
-                val isSameReceiverType =
-                    originalSymbolReceiverType != null && expressionType.semanticallyEquals(originalSymbolReceiverType) ||
-                            originalDispatchReceiverType != null && expressionType.semanticallyEquals(originalDispatchReceiverType)
-                if (!isSameReceiverType) {
-                    receiverExpression.putCopyableUserData(CodeToInline.SIDE_RECEIVER_USAGE_KEY, Unit)
+                val isExtensionReceiver = originalSymbolReceiverType != null && expressionType.semanticallyEquals(originalSymbolReceiverType)
+                if (!isDispatchReceiver && !isExtensionReceiver) {
+                    receiverExpression.putCopyableUserData(CodeToInline.SIDE_RECEIVER_USAGE_KEY, SideReceiverUsage(label))
                 }
             }
         }
@@ -394,17 +400,17 @@ internal fun encodeInternalReferences(codeToInline: MutableCodeToInline, origina
                 val (receiverValue, isSameReceiverType, deleteReceiver) = analyze(expression) {
                     val singleCall = expression.tryResolveExpressionCall()?.single?.simple
 
-                    val value =
-                        (singleCall?.extensionReceiver ?: singleCall?.dispatchReceiver) as? KaImplicitReceiverValue
+                    val extensionReceiver = singleCall?.extensionReceiver?.unwrapSmartCasts()
+                    val dispatchReceiver = singleCall?.dispatchReceiver?.unwrapSmartCasts()
+                    val value = (extensionReceiver ?: dispatchReceiver) as? KaImplicitReceiverValue
                     val originalSymbol =
                         ((originalDeclaration as? KtPropertyAccessor)?.property ?: originalDeclaration).symbol as? KaCallableSymbol
                     val originalSymbolReceiverType = originalSymbol?.receiverType
                     val originalSymbolDispatchType = originalSymbol?.dispatchReceiverType
                     if (value != null && !(resolve is KtParameter && resolve.ownerDeclaration == originalDeclaration)) {
-                        require(singleCall != null)
                         val receiverToDelete = originalSymbolReceiverType != null
-                                && (singleCall.extensionReceiver as? KaImplicitReceiverValue)?.symbol !is KaReceiverParameterSymbol
-                                && (singleCall.dispatchReceiver as? KaImplicitReceiverValue)?.symbol !is KaReceiverParameterSymbol
+                                && (extensionReceiver as? KaImplicitReceiverValue)?.symbol !is KaReceiverParameterSymbol
+                                && (dispatchReceiver as? KaImplicitReceiverValue)?.symbol !is KaReceiverParameterSymbol
                         val isSameReceiverType =
                             originalSymbolReceiverType != null && value.type.semanticallyEquals(originalSymbolReceiverType) ||
                                     originalSymbolDispatchType != null && value.type.semanticallyEquals(originalSymbolDispatchType)
@@ -438,7 +444,7 @@ internal fun encodeInternalReferences(codeToInline: MutableCodeToInline, origina
                         if (isAnonymousFunctionWithReceiver && isSameReceiverType) {
                             thisExpression.putCopyableUserData(CodeToInline.PARAMETER_USAGE_KEY, Name.identifier("p1"))
                         } else if (!isSameReceiverType) {
-                            thisExpression.putCopyableUserData(CodeToInline.SIDE_RECEIVER_USAGE_KEY, Unit)
+                            thisExpression.putCopyableUserData(CodeToInline.SIDE_RECEIVER_USAGE_KEY, SideReceiverUsage())
                         }
                         if (deleteReceiver) {
                             thisExpression.putCopyableUserData(CodeToInline.DELETE_RECEIVER_USAGE_KEY, Unit)
@@ -460,7 +466,7 @@ internal fun specifyNullTypeExplicitly(codeToInline: MutableCodeToInline, origin
     if (mainExpression?.isNull() == true) {
         val useSiteKtElement = originalDeclaration as KtDeclarationWithReturnType
         val nullCast = analyze(useSiteKtElement) {
-            "null as ${useSiteKtElement.returnType.render(position = Variance.OUT_VARIANCE)}"
+            "null as ${KaRenderer.withQualifiedDenotableSupertypes.renderToString(useSiteKtElement.returnType)}"
         }
 
         codeToInline.addPreCommitAction(mainExpression) {

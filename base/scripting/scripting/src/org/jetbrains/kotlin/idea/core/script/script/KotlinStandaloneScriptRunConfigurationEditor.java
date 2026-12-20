@@ -18,8 +18,8 @@ import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
 import com.intellij.util.ui.UIUtil;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.kotlin.idea.KotlinFileType;
 import org.jetbrains.kotlin.idea.KotlinRunConfigurationsBundle;
-import org.jetbrains.kotlin.parsing.KotlinParserDefinition;
 
 import javax.swing.JComponent;
 import javax.swing.JPanel;
@@ -111,7 +111,7 @@ public class KotlinStandaloneScriptRunConfigurationEditor extends SettingsEditor
   public JComponent $$$getRootComponent$$$() { return mainPanel; }
 
   void initChooseFileField(Project project) {
-    var descriptor = FileChooserDescriptorFactory.createSingleFileDescriptor(KotlinParserDefinition.STD_SCRIPT_SUFFIX)
+    var descriptor = FileChooserDescriptorFactory.createSingleFileDescriptor(KotlinFileType.SCRIPT_EXTENSION)
       .withTitle(KotlinRunConfigurationsBundle.message("script.choose.file"))
       .withTreeRootVisible(true)
       .withEnvironmentRestricted(true);
@@ -121,7 +121,7 @@ public class KotlinStandaloneScriptRunConfigurationEditor extends SettingsEditor
   @Override
   protected void resetEditorFrom(@NotNull KotlinStandaloneScriptRunConfiguration configuration) {
     commonProgramParameters.reset(configuration);
-    String path = configuration.filePath;
+    String path = configuration.getFilePath();
     chooseScriptFileTextField.setText(path != null ? path : "");
     jrePathEditor.setPathOrName(configuration.getAlternativeJrePath(), configuration.isAlternativeJrePathEnabled());
     shortenClasspathModeCombo.getComponent().setSelectedItem(configuration.getShortenCommandLine());
@@ -132,7 +132,7 @@ public class KotlinStandaloneScriptRunConfigurationEditor extends SettingsEditor
     commonProgramParameters.applyTo(configuration);
     configuration.setAlternativeJrePath(jrePathEditor.getJrePathOrName());
     configuration.setAlternativeJrePathEnabled(jrePathEditor.isAlternativeJreSelected());
-    configuration.filePath = chooseScriptFileTextField.getText();
+    configuration.setFilePath(chooseScriptFileTextField.getText());
     configuration.setShortenCommandLine(shortenClasspathModeCombo.getComponent().getSelectedItem());
   }
 

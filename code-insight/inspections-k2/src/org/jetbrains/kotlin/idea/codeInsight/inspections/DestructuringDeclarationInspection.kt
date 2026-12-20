@@ -14,11 +14,15 @@ import com.intellij.openapi.util.NlsSafe
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.components.returnType
 import org.jetbrains.kotlin.analysis.api.expressions.expressionType
+import org.jetbrains.kotlin.analysis.api.expressions.returnType
+import org.jetbrains.kotlin.analysis.api.rendering.KaRenderer
+import org.jetbrains.kotlin.analysis.api.rendering.renderToString
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbol
 import org.jetbrains.kotlin.analysis.api.scopes.declaredMemberScope
+import org.jetbrains.kotlin.analysis.api.scopes.scope
 import org.jetbrains.kotlin.analysis.api.session.analyze
+import org.jetbrains.kotlin.analysis.api.signatures.KaVariableSignature
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedClassSymbol
@@ -35,16 +39,16 @@ import org.jetbrains.kotlin.idea.base.codeInsight.KotlinDeclarationNameValidator
 import org.jetbrains.kotlin.idea.base.codeInsight.KotlinNameSuggester
 import org.jetbrains.kotlin.idea.base.codeInsight.KotlinNameSuggestionProvider
 import org.jetbrains.kotlin.idea.base.projectStructure.languageVersionSettings
-import org.jetbrains.kotlin.idea.base.psi.copied
 import org.jetbrains.kotlin.idea.base.psi.dropCurlyBracketsIfPossible
-import org.jetbrains.kotlin.idea.base.psi.setModifierList
 import org.jetbrains.kotlin.idea.base.resources.KotlinBundle
 import org.jetbrains.kotlin.idea.codeinsight.api.applicable.inspections.KotlinApplicableInspectionBase
 import org.jetbrains.kotlin.idea.codeinsight.api.applicable.inspections.KotlinModCommandQuickFix
 import org.jetbrains.kotlin.idea.refactoring.util.specifyExplicitLambdaSignature
 import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.idea.util.application.runWriteActionIfPhysical
+import org.jetbrains.kotlin.idea.util.withShortDenotableSupertypes
 import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.name.StandardClassIds
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtBlockStringTemplateEntry
@@ -58,8 +62,6 @@ import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtForExpression
 import org.jetbrains.kotlin.psi.KtFunctionLiteral
 import org.jetbrains.kotlin.psi.KtLambdaExpression
-import org.jetbrains.kotlin.psi.KtModifierList
-import org.jetbrains.kotlin.psi.KtModifierListOwner
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtParameter
@@ -78,6 +80,7 @@ import org.jetbrains.kotlin.psi.psiUtil.anyDescendantOfType
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.getQualifiedExpressionForReceiver
 import org.jetbrains.kotlin.psi.psiUtil.getQualifiedExpressionForSelector
+import org.jetbrains.kotlin.psi.psiUtil.quoteIfNeeded
 
 internal class DestructuringDeclarationInspection(
     @JvmField var reportNonParameterCases: Boolean = false,
@@ -194,15 +197,16 @@ internal class UseDestructureDeclarationFix<T: KtDeclaration>(private val contex
             runWriteActionIfPhysical(element) {
                 variableToDrop?.delete()
                 usagesToReplace.forEach {
-                    val replaced = it.replace(psiFactory.createExpression(suggestedName))
+                    val replaced = it.replace(psiFactory.createExpression(suggestedName.quoteIfNeeded()))
                     (replaced.parent as? KtBlockStringTemplateEntry)?.dropCurlyBracketsIfPossible()
                 }
             }
 
+            val typeText = usageData.typeText?.let { ": $it" }.orEmpty()
             val entry = if (context.useFullFormNameBasedDestructuring) {
-                buildFullNameBasedDestructuringEntry(suggestedName, descriptor)
+                buildFullNameBasedDestructuringEntry(suggestedName, descriptor, typeText)
             } else {
-                suggestedName
+                suggestedName.quoteIfNeeded() + typeText
             }
             entries.add(entry)
         }
@@ -210,10 +214,21 @@ internal class UseDestructureDeclarationFix<T: KtDeclaration>(private val contex
         val joinedNames = entries.joinToString()
         when (element) {
             is KtParameter -> {
-                val loopRange = (element.parent as? KtForExpression)?.loopRange
+                val forExpression = element.parent as? KtForExpression
+                val loopRange = forExpression?.loopRange
+                // the annotations, the modifiers and the comments before the name
+                val prefix = element.nameIdentifier?.let { element.text.substring(0, it.startOffsetInParent) }.orEmpty()
                 runWriteActionIfPhysical(element) {
-                    val type = element.typeReference?.let { ": ${it.text}" } ?: ""
-                    element.replace(psiFactory.createDestructuringParameter("($joinedNames)$type"))
+                    // a destructuring declaration of a loop cannot have a type, so each entry gets its own type
+                    val type = element.typeReference?.takeIf { forExpression == null }?.let { ": ${it.text}" } ?: ""
+                    val parameterText = "$prefix($joinedNames)$type"
+                    // a lambda parameter cannot have annotations, so only a loop parameter keeps them
+                    val parameter = if (forExpression != null) {
+                        (psiFactory.createExpression("for ($parameterText in x) {}") as KtForExpression).loopParameter
+                    } else {
+                        null
+                    } ?: psiFactory.createDestructuringParameter(parameterText)
+                    element.replace(parameter)
                     if (context.removeSelectorInLoopRange && loopRange is KtDotQualifiedExpression) {
                         loopRange.replace(loopRange.receiverExpression)
                     }
@@ -223,7 +238,7 @@ internal class UseDestructureDeclarationFix<T: KtDeclaration>(private val contex
             is KtFunctionLiteral -> {
                 val lambda = element.parent as KtLambdaExpression
                 specifyExplicitLambdaSignature(
-                    lambda, modifiableEntries.joinToString(prefix = "(", postfix = ")") { it.componentName })
+                    lambda, modifiableEntries.joinToString(prefix = "(", postfix = ")") { it.componentName.quoteIfNeeded() })
                 runWriteActionIfPhysical(element) {
                     lambda.functionLiteral.valueParameters.singleOrNull()?.replace(
                         psiFactory.createDestructuringParameter("($joinedNames)")
@@ -233,29 +248,28 @@ internal class UseDestructureDeclarationFix<T: KtDeclaration>(private val contex
 
             is KtVariableDeclaration -> {
                 val rangeAfterEq = PsiChildRange(element.initializer, element.lastChild)
-                val modifierList = element.modifierList?.copied<KtModifierList>()
-                val declarationPattern = if (context.useFullFormNameBasedDestructuring) {
-                    "($joinedNames) = $0"
-                } else {
-                    "val ($joinedNames) = $0"
-                }
+                val keyword = if (context.useFullFormNameBasedDestructuring) "" else "val "
+                // the annotations, the modifiers and the comments before `val`
+                val prefixLength = element.valOrVarKeyword?.startOffsetInParent?.takeIf { element.modifierList != null }
                 runWriteActionIfPhysical(element) {
-                    val result = element.replace(
-                        psiFactory.createDestructuringDeclarationByPattern(
-                            declarationPattern, rangeAfterEq
+                    val declaration = if (prefixLength != null) {
+                        val initializerOffset = element.initializer?.startOffsetInParent ?: element.textLength
+                        val text = element.text
+                        psiFactory.createDestructuringDeclaration(
+                            text.substring(0, prefixLength) + "$keyword($joinedNames) = " + text.substring(initializerOffset)
                         )
-                    ) as KtModifierListOwner
-
-                    if (modifierList != null && !context.useFullFormNameBasedDestructuring) {
-                        result.setModifierList(modifierList)
+                    } else {
+                        psiFactory.createDestructuringDeclarationByPattern("$keyword($joinedNames) = $0", rangeAfterEq)
                     }
+                    element.replace(declaration)
                 }
             }
         }
     }
 
-    private fun buildFullNameBasedDestructuringEntry(name: String, componentName: String): String =
-        if (name == componentName) "val $name" else "val $name = $componentName"
+    private fun buildFullNameBasedDestructuringEntry(name: String, componentName: String, typeText: String): String =
+        if (name == componentName) "val ${name.quoteIfNeeded()}$typeText"
+        else "val ${name.quoteIfNeeded()}$typeText = ${componentName.quoteIfNeeded()}"
 }
 
 internal data class UsagesToRemove(
@@ -285,7 +299,9 @@ internal data class UsageData(
     val componentName: String,
     val usagesToReplace: MutableList<KtExpression> = mutableListOf(),
     var declarationToDrop: KtDeclaration? = null,
-    var name: String? = null
+    var name: String? = null,
+    /** The type of the entry. Only a 'for' loop parameter with an explicit type gives it. */
+    var typeText: String? = null,
 ) {
     /** Returns true if data is successfully added, false otherwise */
     fun add(newData: SingleUsageData, componentIndex: Int): Boolean {
@@ -365,6 +381,18 @@ private fun collectUsagesToRemove(declaration: KtDeclaration, maxUnusedComponent
     }
 
     val usagesToRemove = componentNames.map { name -> UsageData(componentName = name) }.toMutableList()
+
+    if (declaration is KtParameter && declaration.parent is KtForExpression && declaration.typeReference != null) {
+        val typeScope = type.scope ?: return null
+        for (usageData in usagesToRemove) {
+            val componentType = typeScope.getCallableSignatures { it == Name.identifier(usageData.componentName) }
+                .firstNotNullOfOrNull { (it as? KaVariableSignature<*>)?.returnType } ?: return null
+            usageData.typeText = KaRenderer.withShortDenotableSupertypes.renderToString(componentType)
+        }
+    }
+
+    // a positional destructuring parameter cannot have annotations or modifiers
+    if (declaration is KtParameter && declaration.modifierList != null && !useFullFormNameBasedDestructuring) return null
 
     if (usageScopeElement.hasBadRefences(variableName, componentNames, isMapEntry, declaration, usagesToRemove)) return null
 

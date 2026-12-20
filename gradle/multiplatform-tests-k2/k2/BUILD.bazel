@@ -1,5 +1,34 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+jps_test(
+    name = "k2_test",
+    data = [
+        "@community//plugins/gradle:jvmCompatibilityData",
+        "@community//plugins/kotlin/idea/tests:testData",
+        "@kotlin_test_deps//:kotlin-dist-for-ide.jar",
+        "@kotlin_test_deps//:kotlin-dist-for-ide-analyzer.jar",
+        "@kotlin_test_deps//:kotlin-jps-plugin-classpath.jar",
+    ],
+    env_inherit = [
+        "AGP_VERSION",
+        "ANDROID_HOME",
+        "GRADLE_VERSION",
+        "JAVA17_HOME",
+        "JDK_17",
+        "JDK_17_0",
+        "KGP_VERSION",
+        "KOTLIN_GRADLE_PLUGIN_VERSION",
+        "KOTLIN_NATIVE_PREBUILT_LINUX_X86_64",
+        "KOTLIN_NATIVE_PREBUILT_MACOS_AARCH64",
+        "SDK_TEST_BASE_URL",
+    ],
+    jvm_flags = ["-Xmx4g"],
+    tags = ["kotlin-mpp-importing-tests"],
+    runtime_deps = [":k2_test_lib"],
+)
+### skip generation section `test intellij.kotlin.gradle.multiplatform.tests.k2`
 
 ### auto-generated section `build intellij.kotlin.gradle.multiplatform.tests.k2` start
 jvm_library(
@@ -19,10 +48,13 @@ jvm_library(
         # do not sort,
         "//plugins/kotlin:kotlin-plugin-community-main",
         "//platform/execution.serviceView/plugin",
+        "//platform/main/intellij.platform.monolith.main:monolith-main",
+        "//community-resources:customization",
+        "//json/plugin",
+        "//plugins/groovy-live-templates",
     ],
     deps = [
         # do not sort,
-        "//libraries/junit4",
         "//plugins/kotlin/jps/util/runtime",
         "//plugins/kotlin/base/project-model",
         "//platform/analysis-api:analysis",
@@ -36,11 +68,10 @@ jvm_library(
         "//java/testFramework",
         "//java/java-psi-api:psi",
         "//plugins/kotlin/base/analysis",
-        "//platform/external-system-impl:externalSystem-tests_test_lib",
         "//platform/testFramework",
         "//plugins/kotlin/base/testFramework",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/tests-common:common-testFramework",
+        "//plugins/kotlin/test-framework",
         "//plugins/kotlin/frontend-independent",
         "//plugins/gradle/java",
         "//plugins/gradle/testFramework",
@@ -48,39 +79,29 @@ jvm_library(
         "//plugins/kotlin/gradle/gradle",
         "//android/android:core",
         "//android/android-plugin:plugin",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
         "//libraries/kotlin/tooling-core:libraries-kotlin-tooling-core",
         "//libraries/kotlin/test:libraries-kotlinTest",
         "//plugins/kotlin/base/indices",
-        "//libraries/kotlin/test-junit:libraries-kotlin-test-junit",
         "@lib//:kotlinc-kotlin-compiler-tests",
-        "//plugins/gradle/java:java-tests_test_lib",
         "//plugins/kotlin/gradle/gradle-java/tests.shared:tests.shared_test_lib",
         "//plugins/kotlin/base/project-structure",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
-        "//android/android-templates:templates-tests_test_lib",
         "//platform/util:util-ui",
         "//platform/util-ex",
         "//platform/util/jdom",
         "//platform/testFramework/junit5",
         "//libraries/junit6",
+        "//platform/lang-api:lang",
+        "//platform/execution-impl",
         "//platform/scratch/plugin",
     ],
 )
 ### auto-generated section `build intellij.kotlin.gradle.multiplatform.tests.k2` end
 
 ### auto-generated section `iml intellij.kotlin.gradle.multiplatform.tests.k2` start
-exports_files(
-    [
-        "intellij.kotlin.gradle.multiplatform.tests.k2.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.gradle.multiplatform.tests.k2",
+    resources = False,
+    target = "k2_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.gradle.multiplatform.tests.k2` end
-
-### auto-generated section `test intellij.kotlin.gradle.multiplatform.tests.k2` start
-jps_test(
-    name = "k2_test",
-    runtime_deps = [":k2_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.gradle.multiplatform.tests.k2` end

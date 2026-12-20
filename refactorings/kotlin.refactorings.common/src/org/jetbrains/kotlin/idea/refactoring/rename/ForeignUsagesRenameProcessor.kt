@@ -25,6 +25,9 @@ abstract class ForeignUsagesRenameProcessor {
             }
         }
 
+        /** @return whether a processor is registered; it writes the usages it handles itself, which a rename on copies cannot use */
+        internal fun hasProcessors(): Boolean = EP_NAME.hasAnyExtensions()
+
         @JvmStatic
         fun prepareRenaming(element: PsiElement, newName: String, allRenames: MutableMap<PsiElement, String>, scope: SearchScope) {
             EP_NAME.forEachExtensionSafe { it.prepare(element, newName, allRenames, scope) }

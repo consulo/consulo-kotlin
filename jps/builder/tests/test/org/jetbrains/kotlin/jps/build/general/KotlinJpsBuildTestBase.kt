@@ -24,6 +24,7 @@ import org.jetbrains.jps.model.library.JpsOrderRootType
 import org.jetbrains.jps.model.library.sdk.JpsSdk
 import org.jetbrains.jps.model.module.JpsModule
 import org.jetbrains.jps.util.JpsPathUtil
+import org.jetbrains.kotlin.cli.common.CompilerSystemProperties
 import org.jetbrains.kotlin.config.IncrementalCompilation
 import org.jetbrains.kotlin.jps.build.KotlinBtaImplementation
 import org.jetbrains.kotlin.jps.build.KotlinBuilder
@@ -51,9 +52,9 @@ abstract class KotlinJpsBuildTestBase : JpsBuildTestBase() {
 
   /** The implementation that the projects compile with. A subclass runs the same tests with another one. */
   protected open val btaImplementation: KotlinBtaImplementation
-    get() = KotlinBtaImplementation.CURRENT
+    get() = KotlinBtaImplementation.BOOTSTRAP
 
-  override fun shouldRunTest(): Boolean = super.shouldRunTest() && !btaImplementation.duplicatesCurrent
+  override fun shouldRunTest(): Boolean = super.shouldRunTest() && !btaImplementation.duplicatesBootstrap
 
   enum class LibraryDependency {
     NONE,
@@ -65,6 +66,7 @@ abstract class KotlinJpsBuildTestBase : JpsBuildTestBase() {
   fun setUpKotlinJpsBuildTest(testInfo: TestInfo) {
     System.setProperty(GlobalOptions.DEPENDENCY_GRAPH_ENABLED, "true")
     System.setProperty(IncrementalCompilation.INCREMENTAL_COMPILATION_JVM_PROPERTY, "true")
+    CompilerSystemProperties.COMPILE_DAEMON_ENABLED_PROPERTY.clear()
     btaImplementation.install()
 
     val workingDir = testInfo.testMethod.get().getAnnotation(WorkingDir::class.java)?.name ?: getTestName(false)

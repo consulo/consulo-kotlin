@@ -1,11 +1,34 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
 load("//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
 
+jps_test(
+    name = "kotlin-gradle-java-tests_test",
+    data = [
+        "@community//plugins/gradle:jvmCompatibilityData",
+        "@community//plugins/kotlin/idea/tests:testData",
+        "@kotlin_test_deps//:kotlin-dist-for-ide.jar",
+        "@kotlin_test_deps//:kotlin-dist-for-ide-analyzer.jar",
+        "@kotlin_test_deps//:kotlin-jps-plugin-classpath.jar",
+    ],
+    env_inherit = [
+        "JAVA11_HOME",
+        "JAVA17_HOME",
+        "JDK_11",
+        "JDK_17",
+        "JDK_17_0",
+    ],
+    tags = ["kotlin-gradle-tests"],
+    runtime_deps = [":kotlin-gradle-java-tests_test_lib"],
+)
+
 ### auto-generated section `dev intellij.kotlin.gradle.java` start
 content_module_jar(module = ":kotlin-gradle-java")
 ### auto-generated section `dev intellij.kotlin.gradle.java` end
+
+### skip generation section `test intellij.kotlin.gradle.java.tests`
 
 ### auto-generated section `build intellij.kotlin.gradle.java` start
 create_kotlinc_options(
@@ -54,12 +77,10 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.gradle.java` end
 
 ### auto-generated section `iml intellij.kotlin.gradle.java` start
-exports_files(
-    [
-        "intellij.kotlin.gradle.java.iml",
-        "resources/intellij.kotlin.gradle.java.xml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.gradle.java",
+    descriptors = ["resources/intellij.kotlin.gradle.java.xml"],
+    target = "kotlin-gradle-java",
 )
 ### auto-generated section `iml intellij.kotlin.gradle.java` end
 
@@ -83,6 +104,7 @@ jvm_library(
         "//plugins/kotlin/gradle/gradle-java/k2:kotlin-gradle-java",
         "//platform/main/intellij.platform.monolith.main:monolith-main",
         "//platform/problemsView/collector",
+        "//community-resources:customization",
     ],
     deps = [
         # do not sort,
@@ -94,27 +116,25 @@ jvm_library(
         "//plugins/kotlin/gradle/gradle-java/tests.shared:tests.shared_test_lib",
         "//plugins/kotlin/jps/util/runtime",
         "@lib//:kotlinc-kotlin-compiler-tests",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
-        "//libraries/junit4",
+        "//plugins/kotlin/tests-common:common-testFramework",
         "//libraries/kotlin/test:libraries-kotlinTest",
         "//plugins/kotlin/base/plugin",
-        "//platform/external-system-impl:externalSystem-tests_test_lib",
         "//plugins/kotlin/base/testFramework",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/test-framework",
         "//plugins/gradle/java",
-        "//plugins/gradle/java:java-tests_test_lib",
         "//plugins/kotlin/intellij.kotlin.base.test:base-test_test_lib",
         "//java/testFramework",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
-        "//libraries/kotlinc/symbol-light-classes:libraries-kotlinc-symbol-light-classes",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-light-classes:libraries-kotlinc-kotlin-analysis-api-implementation-light-classes",
         "//libraries/fastutil",
         "//plugins/groovy",
         "//plugins/gradle/testFramework",
         "//platform/testFramework",
         "//platform/testFramework/junit5",
         "//plugins/kotlin/project-configuration",
-        "//plugins/kotlin/fir/testFramework:testFramework_test_lib",
+        "//plugins/kotlin/fir/testFramework",
         "//jps/model-api:model",
         "//platform/ide-core",
         "//java/java-runtime:rt",
@@ -142,23 +162,18 @@ jvm_library(
         "//plugins/kotlin/gradle/gradle",
         "//libraries/junit6",
         "//libraries/junit6-params",
+        "//libraries/assertj-core",
+        "//platform/lang-api:lang",
+        "//plugins/gradle/java/testFramework",
         "//platform/scratch/plugin",
     ],
 )
 ### auto-generated section `build intellij.kotlin.gradle.java.tests` end
 
 ### auto-generated section `iml intellij.kotlin.gradle.java.tests` start
-exports_files(
-    [
-        "intellij.kotlin.gradle.java.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.gradle.java.tests",
+    resources = False,
+    target = "kotlin-gradle-java-tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.gradle.java.tests` end
-
-### auto-generated section `test intellij.kotlin.gradle.java.tests` start
-jps_test(
-    name = "kotlin-gradle-java-tests_test",
-    runtime_deps = [":kotlin-gradle-java-tests_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.gradle.java.tests` end

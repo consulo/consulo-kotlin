@@ -1,61 +1,77 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.jetbrains.kotlin.idea.inspections
 
-import com.intellij.openapi.module.Module
-import com.intellij.openapi.roots.ContentEntry
-import com.intellij.openapi.roots.ModifiableRootModel
+import com.intellij.openapi.application.runReadAction
 import com.intellij.openapi.roots.PackageIndex
-import com.intellij.testFramework.LightProjectDescriptor
-import com.intellij.testFramework.common.runAll
-import org.jetbrains.jps.model.java.JavaModuleSourceRootTypes
+import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.runInEdtAndWait
+import org.jetbrains.kotlin.idea.base.test.TestRoot
 import org.jetbrains.kotlin.idea.codeInsight.inspections.PackageDirectoryMismatchInspection
-import org.jetbrains.kotlin.idea.test.KotlinLightCodeInsightFixtureTestCase
-import org.jetbrains.kotlin.idea.test.KotlinWithJdkAndRuntimeLightProjectDescriptor
+import org.jetbrains.kotlin.idea.test.KotlinLightProjectDescriptor
+import org.jetbrains.kotlin.idea.test.KotlinSingleFileSourceRootProjectDescriptor
+import org.jetbrains.kotlin.idea.test.kotlinLightCodeInsightFixture
+import org.jetbrains.kotlin.idea.test.kotlinProjectDescriptorFromFileDirective
+import org.jetbrains.kotlin.idea.test.kotlinProjectFixture
+import org.jetbrains.kotlin.test.TestMetadata
 import org.jetbrains.kotlin.test.util.invalidateCaches
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+import java.io.File
 
 /**
- * Checks [PackageDirectoryMismatchInspection] under a source root whose `packageMatchesDirectory` is `false`.
- * A directory under such a root has no package, so the inspection must not report a mismatch.
+ * Checks [PackageDirectoryMismatchInspection] for a file whose directory has no package.
+ * This is the case under a source root whose `packageMatchesDirectory` is `false` (`// NO_DIRECTORY_PACKAGES`),
+ * and for a single-file source root (`// SINGLE_FILE_SOURCE_ROOT`). The inspection must not report a mismatch there.
  */
-class PackageDirectoryMismatchInspectionWithoutDirectoryPackagesTest : KotlinLightCodeInsightFixtureTestCase() {
-    fun `test non-empty package`() = doTest("package com.example\n\nclass Foo\n")
+@TestApplication
+@TestRoot("code-insight/inspections-k2/tests")
+@TestMetadata("testData/inspections/packageDirectoryMismatchWithoutDirectoryPackages")
+class PackageDirectoryMismatchInspectionWithoutDirectoryPackagesTest {
+    private val fixture by kotlinLightCodeInsightFixture(projectFixture)
 
-    fun `test non-empty package with the implicit package prefix option`() =
-        doTest("package com.example\n\nclass Foo\n", reportImplicitPackagePrefix = true)
+    @Test
+    fun testNonEmptyPackage(): Unit = doTest("NonEmptyPackage.kt")
 
-    fun `test empty package`() = doTest("class Foo\n")
+    @Test
+    fun testNonEmptyPackageWithImplicitPackagePrefix(): Unit = doTest("NonEmptyPackageWithImplicitPackagePrefix.kt", reportImplicitPackagePrefix = true)
 
-    private fun doTest(text: String, reportImplicitPackagePrefix: Boolean = false) {
+    @Test
+    fun testEmptyPackage(): Unit = doTest("EmptyPackage.kt")
+
+    @Test
+    fun testSingleFileSourceRoot(): Unit = doTest("SingleFileSourceRoot.kt")
+
+    @AfterEach
+    fun invalidateK2Caches() {
+        runInEdtAndWait { fixture.project.invalidateCaches() }
+    }
+
+    private fun doTest(fileName: String, reportImplicitPackagePrefix: Boolean = false) {
         val inspection = PackageDirectoryMismatchInspection()
         inspection.reportImplicitPackagePrefix = reportImplicitPackagePrefix
-        myFixture.enableInspections(inspection)
-        val file = myFixture.addFileToProject("a/b/Foo.kt", text).virtualFile
+        fixture.enableInspections(inspection)
+        val dataFile = File(fixture.testDataPath, fileName)
+        val file = addTestFile(dataFile, dataFile.readText())
         assertNull(
-            "The directory of $file has a package, so the descriptor did not apply packageMatchesDirectory",
-            PackageIndex.getInstance(project).getPackageNameByDirectory(file.parent),
+            runReadAction { PackageIndex.getInstance(fixture.project).getPackageNameByDirectory(file.parent) },
+            "The directory of $file has a package, so the project descriptor does not give the expected layout",
         )
-        myFixture.configureFromExistingVirtualFile(file)
-        myFixture.checkHighlighting(true, false, true)
+        fixture.configureFromExistingVirtualFile(file)
+        fixture.checkHighlighting(true, false, true)
     }
 
-    override fun getProjectDescriptor(): LightProjectDescriptor = WithoutDirectoryPackagesDescriptor
-
-    override fun tearDown() {
-        runAll(
-            { project.invalidateCaches() },
-            { super.tearDown() },
-        )
-    }
-
-    /**
-     * Sets `packageMatchesDirectory` to `false` on the Java source folders of the light module.
-     */
-    private object WithoutDirectoryPackagesDescriptor : KotlinWithJdkAndRuntimeLightProjectDescriptor() {
-        override fun configureModule(module: Module, model: ModifiableRootModel, contentEntry: ContentEntry) {
-            super.configureModule(module, model, contentEntry)
-            for (sourceFolder in contentEntry.sourceFolders) {
-                sourceFolder.jpsElement.getProperties(JavaModuleSourceRootTypes.SOURCES)?.isPackageMatchesDirectory = false
-            }
+    /** Puts [text] into the single-file source root of the descriptor, or into `a/b/Foo.kt` under the light source root. */
+    private fun addTestFile(dataFile: File, text: String): VirtualFile =
+        if (kotlinProjectDescriptorFromFileDirective(dataFile, KotlinLightProjectDescriptor.INSTANCE) === KotlinSingleFileSourceRootProjectDescriptor) {
+            KotlinSingleFileSourceRootProjectDescriptor.sourceRootFile(fixture.module).also { fixture.saveText(it, text) }
         }
+        else {
+            fixture.addFileToProject("a/b/Foo.kt", text).virtualFile
+        }
+
+    companion object {
+        private val projectFixture = kotlinProjectFixture()
     }
 }

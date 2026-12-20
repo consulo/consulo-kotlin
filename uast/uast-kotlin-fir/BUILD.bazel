@@ -1,3 +1,4 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
 load("//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
@@ -44,16 +45,17 @@ jvm_library(
     visibility = ["//visibility:public"],
     runtime_deps = [
         # do not sort,
+        "//libraries/kotlinc/kotlin-analysis-api-scripting-support:libraries-kotlinc-kotlin-analysis-api-scripting-support",
         "//libraries/asm",
-        "//libraries/kotlinc/analysis-api-k2:libraries-kotlinc-analysis-api-k2",
-        "//libraries/kotlinc/low-level-api-fir:libraries-kotlinc-low-level-api-fir",
     ],
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-light-classes:libraries-kotlinc-kotlin-analysis-api-implementation-light-classes",
         "//plugins/kotlin/uast/uast-kotlin-base:kotlin-uast-base",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
         "//uast/uast-common:uast",
         "//platform/core-api:core",
         "//platform/core-impl",
@@ -63,19 +65,15 @@ jvm_library(
         "//java/java-psi-impl:psi-impl",
         "//uast/uast-java:java-uast",
         "//java/java-frontback-psi-api:frontback-psi",
-        "//libraries/kotlinc/analysis-api-platform-interface:libraries-kotlinc-analysis-api-platform-interface",
-        "//libraries/kotlinc/symbol-light-classes:libraries-kotlinc-symbol-light-classes",
         "//plugins/kotlin/references",
     ],
 )
 ### auto-generated section `build intellij.kotlin.uast` end
 
 ### auto-generated section `iml intellij.kotlin.uast` start
-exports_files(
-    [
-        "intellij.kotlin.uast.iml",
-        "resources/intellij.kotlin.uast.xml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.uast",
+    descriptors = ["resources/intellij.kotlin.uast.xml"],
+    target = "kotlin-uast",
 )
 ### auto-generated section `iml intellij.kotlin.uast` end

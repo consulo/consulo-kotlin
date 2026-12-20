@@ -1,5 +1,25 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
+load("@community//plugins/kotlin:kotlin_test_dependencies.bzl", "all_test_dep_targets")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+filegroup(
+    name = "testData",
+    srcs = glob(["testData/**"]),
+    visibility = ["//visibility:public"],
+)
+
+jps_test(
+    name = "tests_test",
+    data = [
+        "@community//plugins/kotlin/idea/tests:testData",
+        "@community//plugins/kotlin/project-wizard/tests:testData",
+    ] + all_test_dep_targets,
+    tags = ["kotlin-tests"],
+    runtime_deps = [":tests_test_lib"],
+)
+
+### skip generation section `test kotlin.project-wizard.tests`
 
 ### auto-generated section `build kotlin.project-wizard.tests` start
 jvm_library(
@@ -20,14 +40,16 @@ jvm_library(
         "//plugins/kotlin:kotlin-plugin-community-main",
         "//platform/execution.serviceView/plugin",
         "//platform/main/intellij.platform.monolith.main:monolith-main",
+        "//community-resources:customization",
+        "//platform/structuralsearch/plugin",
     ],
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
         "@lib//:kotlinc-kotlin-compiler-tests",
         "//libraries/kotlin/reflect",
-        "//libraries/junit4",
         "//platform/analysis-api:analysis",
         "//platform/code-style-api:codeStyle",
         "//platform/core-api:core",
@@ -40,7 +62,6 @@ jvm_library(
         "//platform/projectModel-api:projectModel",
         "//plugins/kotlin/base/testFramework",
         "//plugins/kotlin/base/analysis",
-        "//platform/external-system-impl:externalSystem-tests_test_lib",
         "//java/testFramework",
         "//plugins/gradle/testFramework",
         "//plugins/kotlin/frontend-independent",
@@ -51,11 +72,11 @@ jvm_library(
         "//plugins/kotlin/gradle/gradle",
         "//platform/execution",
         "//plugins/kotlin/gradle/gradle-java",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
-        "//plugins/gradle:gradle-common",
+        "//plugins/kotlin/tests-common:common-testFramework",
+        "//plugins/kotlin/test-framework",
+        "//plugins/gradle",
         "//plugins/kotlin/base/plugin",
-        "//plugins/gradle/java:java-tests_test_lib",
+        "//plugins/kotlin/base/util",
         "//platform/testFramework",
         "//platform/testFramework/junit5",
         "//plugins/kotlin/project-wizard/gradle",
@@ -68,14 +89,12 @@ jvm_library(
         "//plugins/kotlin/project-wizard/maven",
         "//plugins/maven/model",
         "//plugins/maven",
-        "//plugins/maven/src/test:maven-tests_test_lib",
         "//plugins/kotlin/gradle/gradle-java/tests.shared:tests.shared_test_lib",
         "//plugins/kotlin/project-configuration",
         "//plugins/kotlin/base/project-structure",
         "//libraries/kotlinc/kotlin-scripting-compiler-impl:libraries-kotlinc-kotlin-scripting-compiler-impl",
         "//plugins/kotlin/base/scripting/scripting",
         "//platform/backend/observation",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
         "//libraries/kotlin/tooling-core:libraries-kotlin-tooling-core",
         "//platform/backend/workspace",
         "//platform/workspace/storage",
@@ -90,23 +109,17 @@ jvm_library(
         "//plugins/kotlin/code-insight/inspections-k2:kotlin-codeInsight-inspections",
         "//libraries/junit6",
         "//libraries/junit6-params",
+        "//plugins/gradle/java/testFramework",
+        "//plugins/kotlin/project-wizard/tests-shared:kotlin-project-wizard-tests-shared_test_lib",
         "//platform/scratch/plugin",
     ],
 )
 ### auto-generated section `build kotlin.project-wizard.tests` end
 
 ### auto-generated section `iml kotlin.project-wizard.tests` start
-exports_files(
-    [
-        "kotlin.project-wizard.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "kotlin.project-wizard.tests",
+    resources = False,
+    target = "tests_test_lib",
 )
 ### auto-generated section `iml kotlin.project-wizard.tests` end
-
-### auto-generated section `test kotlin.project-wizard.tests` start
-jps_test(
-    name = "tests_test",
-    runtime_deps = [":tests_test_lib"],
-)
-### auto-generated section `test kotlin.project-wizard.tests` end

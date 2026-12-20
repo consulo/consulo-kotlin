@@ -2,19 +2,20 @@
 package org.jetbrains.fir.uast.test
 
 import com.intellij.testFramework.TestDataPath
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.fir.uast.test.env.kotlin.AbstractFirUastTest
-import org.jetbrains.kotlin.idea.base.test.KotlinRoot
-import org.jetbrains.kotlin.idea.test.JUnit3RunnerWithInners
+import org.jetbrains.kotlin.idea.base.test.TestRoot
 import org.jetbrains.kotlin.test.TestMetadata
 import org.jetbrains.uast.UFile
 import org.jetbrains.uast.test.common.kotlin.UastApiTestBase
-import org.junit.runner.RunWith
+import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
-@RunWith(JUnit3RunnerWithInners::class)
+@TestRoot("uast")
 abstract class FirUastApiTest : AbstractFirUastTest() {
 
-    override val testBasePath: Path = KotlinRoot.PATH.resolve("uast")
+    override val testBasePath: Path
+        get() = testDataDirectory.toPath()
     override fun check(filePath: String, file: UFile) {
         // Bogus
     }
@@ -26,185 +27,219 @@ abstract class FirUastApiTest : AbstractFirUastTest() {
         return filePath in whitelist || super.isExpectedToFail(filePath, fileContent)
     }
 
-    @TestMetadata("plugins/uast-kotlin-fir/tests/testData/declaration")
+    @TestApplication
+    @TestMetadata("uast-kotlin-fir/tests/testData/declaration")
     @TestDataPath("\$PROJECT_ROOT")
-    @RunWith(JUnit3RunnerWithInners::class)
     class Declaration : FirUastApiTest(), UastApiTestBase {
+        @Test
         @TestMetadata("retention.kt")
         fun testRetention() {
-            doCheck("uast-kotlin-fir/tests/testData/declaration/retention.kt", ::checkCallbackForRetention)
+            doCheck("retention.kt", ::checkCallbackForRetention)
         }
 
+        @Test
         @TestMetadata("returns.kt")
         fun testReturnJumpTargets() {
-            doCheck("uast-kotlin-fir/tests/testData/declaration/returns.kt", ::checkReturnJumpTargets)
+            doCheck("returns.kt", ::checkReturnJumpTargets)
         }
 
+        @Test
         @TestMetadata("breakAndContinue.kt")
         fun testBreakAndContinueJumpTargets() {
-            doCheck("uast-kotlin-fir/tests/testData/declaration/breakAndContinue.kt", ::checkBreakAndContinueJumpTargets)
+            doCheck("breakAndContinue.kt", ::checkBreakAndContinueJumpTargets)
         }
     }
 
-    @TestMetadata("../uast-kotlin/tests/testData")
+    @TestApplication
+    @TestMetadata("uast-kotlin/tests/testData")
     @TestDataPath("\$PROJECT_ROOT")
-    @RunWith(JUnit3RunnerWithInners::class)
     class Legacy : FirUastApiTest(), UastApiTestBase {
+        @Test
         @TestMetadata("AnnotationParameters.kt")
         fun testAnnotationParameters() {
-            doCheck("uast-kotlin/tests/testData/AnnotationParameters.kt", ::checkCallbackForAnnotationParameters)
+            doCheck("AnnotationParameters.kt", ::checkCallbackForAnnotationParameters)
         }
 
+        @Test
         @TestMetadata("StringTemplateInClass.kt")
         fun testStringTemplateInClass() {
-            doCheck("uast-kotlin/tests/testData/StringTemplateInClass.kt", ::checkCallbackForStringTemplateInClass)
+            doCheck("StringTemplateInClass.kt", ::checkCallbackForStringTemplateInClass)
         }
 
+        @Test
         @TestMetadata("StringTemplateWithVar.kt")
         fun testStringTemplateWithVar() {
-            doCheck("uast-kotlin/tests/testData/StringTemplateWithVar.kt", ::checkCallbackForStringTemplateWithVar)
+            doCheck("StringTemplateWithVar.kt", ::checkCallbackForStringTemplateWithVar)
         }
 
+        @Test
         @TestMetadata("NameContainingFile.kt")
         fun testNameContainingFile() {
-            doCheck("uast-kotlin/tests/testData/NameContainingFile.kt", ::checkCallbackForNameContainingFile)
+            doCheck("NameContainingFile.kt", ::checkCallbackForNameContainingFile)
         }
 
+        @Test
         @TestMetadata("DefaultImpls.kt")
         fun testDefaultImpls() {
-            doCheck("uast-kotlin/tests/testData/DefaultImpls.kt", ::checkCallbackForDefaultImpls)
+            doCheck("DefaultImpls.kt", ::checkCallbackForDefaultImpls)
         }
 
+        @Test
         @TestMetadata("ParameterPropertyWithAnnotation.kt")
         fun testParameterPropertyWithAnnotation() {
-            doCheck("uast-kotlin/tests/testData/ParameterPropertyWithAnnotation.kt", ::checkCallbackForParameterPropertyWithAnnotation)
+            doCheck("ParameterPropertyWithAnnotation.kt", ::checkCallbackForParameterPropertyWithAnnotation)
         }
 
+        @Test
         @TestMetadata("TypeInAnnotation.kt")
         fun testTypeInAnnotation() {
-            doCheck("uast-kotlin/tests/testData/TypeInAnnotation.kt", ::checkCallbackForTypeInAnnotation)
+            doCheck("TypeInAnnotation.kt", ::checkCallbackForTypeInAnnotation)
         }
 
+        @Test
         @TestMetadata("ElvisType.kt")
         fun testElvisType() {
-            doCheck("uast-kotlin/tests/testData/ElvisType.kt", ::checkCallbackForElvisType)
+            doCheck("ElvisType.kt", ::checkCallbackForElvisType)
         }
 
+        @Test
         @TestMetadata("IfStatement.kt")
         fun testIfStatement() {
-            doCheck("uast-kotlin/tests/testData/IfStatement.kt", ::checkCallbackForIfStatement)
+            doCheck("IfStatement.kt", ::checkCallbackForIfStatement)
         }
 
+        @Test
         @TestMetadata("WhenStringLiteral.kt")
         fun testWhenStringLiteral() {
-            doCheck("uast-kotlin/tests/testData/WhenStringLiteral.kt", ::checkCallbackForWhenStringLiteral)
+            doCheck("WhenStringLiteral.kt", ::checkCallbackForWhenStringLiteral)
         }
 
+        @Test
         @TestMetadata("WhenAndDestructing.kt")
         fun testWhenAndDestructing() {
-            doCheck("uast-kotlin/tests/testData/WhenAndDestructing.kt", ::checkCallbackForWhenAndDestructing)
+            doCheck("WhenAndDestructing.kt", ::checkCallbackForWhenAndDestructing)
         }
 
+        @Test
         @TestMetadata("BrokenMethod.kt")
         fun testBrokenMethod() {
-            doCheck("uast-kotlin/tests/testData/BrokenMethod.kt", ::checkCallbackForBrokenMethod)
+            doCheck("BrokenMethod.kt", ::checkCallbackForBrokenMethod)
         }
 
+        @Test
         @TestMetadata("EnumValuesConstructors.kt")
         fun testEnumValuesConstructors() {
-            doCheck("uast-kotlin/tests/testData/EnumValuesConstructors.kt", ::checkCallbackForEnumValuesConstructors)
+            doCheck("EnumValuesConstructors.kt", ::checkCallbackForEnumValuesConstructors)
         }
 
+        @Test
         @TestMetadata("EnumValueMembers.kt")
         fun testEnumValueMembers() {
-            doCheck("uast-kotlin/tests/testData/EnumValueMembers.kt", ::checkCallbackForEnumValueMembers)
+            doCheck("EnumValueMembers.kt", ::checkCallbackForEnumValueMembers)
         }
 
+        @Test
         @TestMetadata("SuperCalls.kt")
         fun testSuperCalls() {
-            doCheck("uast-kotlin/tests/testData/SuperCalls.kt", ::checkCallbackForSuperCalls)
+            doCheck("SuperCalls.kt", ::checkCallbackForSuperCalls)
         }
 
+        @Test
         @TestMetadata("Anonymous.kt")
         fun testAnonymous() {
-            doCheck("uast-kotlin/tests/testData/Anonymous.kt", ::checkCallbackForAnonymous)
+            doCheck("Anonymous.kt", ::checkCallbackForAnonymous)
         }
 
+        @Test
         @TestMetadata("TypeAliases.kt")
         fun testTypeAliases() {
-            doCheck("uast-kotlin/tests/testData/TypeAliases.kt", ::checkCallbackForTypeAliases)
+            doCheck("TypeAliases.kt", ::checkCallbackForTypeAliases)
         }
 
+        @Test
         @TestMetadata("AnnotationComplex.kt")
         fun testAnnotationComplex() {
-            doCheck("uast-kotlin/tests/testData/AnnotationComplex.kt", ::checkCallbackForAnnotationComplex)
+            doCheck("AnnotationComplex.kt", ::checkCallbackForAnnotationComplex)
         }
 
+        @Test
         @TestMetadata("ParametersDisorder.kt")
         fun testParametersDisorder() {
-            doCheck("uast-kotlin/tests/testData/ParametersDisorder.kt", ::checkCallbackForParametersDisorder)
+            doCheck("ParametersDisorder.kt", ::checkCallbackForParametersDisorder)
         }
 
+        @Test
         @TestMetadata("Lambdas.kt")
         fun testLambdas() {
-            doCheck("uast-kotlin/tests/testData/Lambdas.kt", ::checkCallbackForLambdas)
+            doCheck("Lambdas.kt", ::checkCallbackForLambdas)
         }
 
+        @Test
         @TestMetadata("LocalDeclarations.kt")
         fun testLocalDeclarations() {
-            doCheck("uast-kotlin/tests/testData/LocalDeclarations.kt", ::checkCallbackForLocalDeclarations)
+            doCheck("LocalDeclarations.kt", ::checkCallbackForLocalDeclarations)
         }
 
+        @Test
         @TestMetadata("Elvis.kt")
         fun testElvis() {
-            doCheck("uast-kotlin/tests/testData/Elvis.kt", ::checkCallbackForElvis)
+            doCheck("Elvis.kt", ::checkCallbackForElvis)
         }
 
+        @Test
         @TestMetadata("TypeReferences.kt")
         fun testTypeReferences() {
-            doCheck("uast-kotlin/tests/testData/TypeReferences.kt", ::checkCallbackForTypeReferences)
+            doCheck("TypeReferences.kt", ::checkCallbackForTypeReferences)
         }
 
+        @Test
         @TestMetadata("ReifiedReturnType.kt")
         fun testReifiedReturnType() {
-            doCheck("uast-kotlin/tests/testData/ReifiedReturnType.kt", ::checkCallbackForReifiedReturnType)
+            doCheck("ReifiedReturnType.kt", ::checkCallbackForReifiedReturnType)
         }
 
+        @Test
         @TestMetadata("ReifiedParameters.kt")
         fun testReifiedParameters() {
-          doCheck("uast-kotlin/tests/testData/ReifiedParameters.kt", ::checkCallbackForReifiedParameters)
+          doCheck("ReifiedParameters.kt", ::checkCallbackForReifiedParameters)
         }
 
+        @Test
         @TestMetadata("LambdaParameters.kt")
         fun testLambdaParameters() {
-            doCheck("uast-kotlin/tests/testData/LambdaParameters.kt", ::checkCallbackForLambdaParameters)
+            doCheck("LambdaParameters.kt", ::checkCallbackForLambdaParameters)
         }
 
+        @Test
         @TestMetadata("ComplicatedTypes.kt")
         fun testComplicatedTypes() {
-            doCheck("uast-kotlin/tests/testData/ComplicatedTypes.kt", ::checkCallbackForComplicatedTypes)
+            doCheck("ComplicatedTypes.kt", ::checkCallbackForComplicatedTypes)
         }
 
+        @Test
         @TestMetadata("SAM.kt")
         fun testSAM() {
-            doCheck("uast-kotlin/tests/testData/SAM.kt") { uFilePath, uFile ->
+            doCheck("SAM.kt") { uFilePath, uFile ->
                 checkCallbackForSAM(uFilePath, uFile, "java.lang.String", "java.lang.String")
             }
         }
 
+        @Test
         @TestMetadata("Simple.kt")
         fun testSimple() {
-            doCheck("uast-kotlin/tests/testData/Simple.kt", ::checkCallbackForSimple)
+            doCheck("Simple.kt", ::checkCallbackForSimple)
         }
 
+        @Test
         @TestMetadata("StringTemplateComplexForUInjectionHost.kt")
         fun testStringTemplateComplexForUInjectionHost() {
-            doCheck("uast-kotlin/tests/testData/StringTemplateComplexForUInjectionHost.kt", ::checkCallbackForComplexStrings)
+            doCheck("StringTemplateComplexForUInjectionHost.kt", ::checkCallbackForComplexStrings)
         }
 
+        @Test
         @TestMetadata("WhenIs.kt")
         fun testWhenIs() {
-            doCheck("uast-kotlin/tests/testData/WhenIs.kt", ::checkSwitchYieldTargets)
+            doCheck("WhenIs.kt", ::checkSwitchYieldTargets)
         }
     }
 }

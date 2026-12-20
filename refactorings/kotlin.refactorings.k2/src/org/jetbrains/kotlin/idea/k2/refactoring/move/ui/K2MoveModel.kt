@@ -26,6 +26,7 @@ import com.intellij.ui.dsl.builder.selected
 import com.intellij.util.concurrency.annotations.RequiresReadLock
 import org.jetbrains.kotlin.idea.core.getFqNameWithImplicitPrefixOrRoot
 import org.jetbrains.kotlin.idea.core.getPackage
+import org.jetbrains.kotlin.idea.core.isInSourceWithoutDirectoryPackage
 import org.jetbrains.kotlin.idea.core.util.toPsiDirectory
 import org.jetbrains.kotlin.idea.k2.refactoring.move.descriptor.K2MoveDescriptor
 import org.jetbrains.kotlin.idea.k2.refactoring.move.descriptor.K2MoveOperationDescriptor
@@ -39,7 +40,6 @@ import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
-import org.jetbrains.kotlin.utils.addToStdlib.firstIsInstanceOrNull
 
 /**
  * @see K2MoveDescriptor
@@ -231,7 +231,11 @@ sealed class K2MoveModel(private val observableUiSettings: ObservableUiSettings)
             val targetFileExists = target.directory.files.find { it.name == targetFileName } != null
             val sourceFileNameExistsInTargetDir = target.directory.files.find { it.name == singleSourceFileOrNull?.name } != null
 
-            return !mppDeclarations.state && allDeclarationsInFileAreMoved && !targetFileExists && !sourceFileNameExistsInTargetDir
+            return !mppDeclarations.state
+                    && allDeclarationsInFileAreMoved
+                    && !targetFileExists
+                    && !sourceFileNameExistsInTargetDir
+                    && (!target.directory.isInSourceWithoutDirectoryPackage() || singleSourceFileOrNull.packageFqName == target.pkgName)
         }
 
         override fun isValidRefactoring(): Boolean {
@@ -393,7 +397,7 @@ sealed class K2MoveModel(private val observableUiSettings: ObservableUiSettings)
                         val file = elementsToMove.firstOrNull { it.containingFile != null }?.containingFile
                             ?: error("No default target found")
                         val directory = file.containingDirectory ?: error("No default target found")
-                        val pkgName = elementsToMove.firstIsInstanceOrNull<KtElement>()?.containingKtFile?.packageFqName ?: FqName.ROOT
+                        val pkgName = elementsToMove.firstNotNullOfOrNull { it as? KtElement }?.containingKtFile?.packageFqName ?: FqName.ROOT
                         K2MoveTargetModel.SourceDirectory(pkgName, directory, explicitPkgMoveFqName = null, observableUiSettings)
                     }
                     Files(project, source, target, inSourceRoot, observableUiSettings, moveCallBack)

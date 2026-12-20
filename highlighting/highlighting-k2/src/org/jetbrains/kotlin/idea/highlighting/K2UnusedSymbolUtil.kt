@@ -181,6 +181,8 @@ object K2UnusedSymbolUtil {
             // nameless parameters like `(Type) -> Unit` make no sense to highlight
             // functional type params like `fun foo(u: (usedParam: Type) -> Unit)` shouldn't be highlighted because they could be implicitly used by lambda arguments
             if (declaration.parent is KtContextParameterList) {
+                // the syntax of legacy context receivers, as in `context(Type) fun foo()`, declares a context parameter without a name
+                if (declaration.nameIdentifier == null) return false
                 val owner = (declaration.parent as KtContextParameterList).ownerDeclaration
                 if (owner !is KtNamedFunction && owner !is KtProperty) return false
             }
@@ -898,7 +900,7 @@ object K2UnusedSymbolUtil {
 
         val fixes = mutableListOf<IntentionAction>()
         
-        fixes += createSafeDeleteFix(declaration)
+        fixes += createSafeDeleteFix(declaration).asIntention()
 
         for (annotationEntry in declaration.annotationEntries) {
             val annotationClassId = annotationEntry.tryResolveCall()?.single?.constructor?.symbol?.containingClassId ?: continue

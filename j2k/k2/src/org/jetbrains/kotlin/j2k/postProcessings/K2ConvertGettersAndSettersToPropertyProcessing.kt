@@ -16,8 +16,10 @@ import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.annotations.KaAnnotation
 import org.jetbrains.kotlin.analysis.api.annotations.KaAnnotationValue.ArrayValue
 import org.jetbrains.kotlin.analysis.api.annotations.KaAnnotationValue.EnumEntryValue
-import org.jetbrains.kotlin.analysis.api.renderer.render
-import org.jetbrains.kotlin.analysis.api.renderer.types.impl.KaTypeRendererForSource
+import org.jetbrains.kotlin.analysis.api.rendering.KaRenderer
+import org.jetbrains.kotlin.analysis.api.resolution.KaImplicitReceiverValue
+import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulCall
+import org.jetbrains.kotlin.analysis.api.resolution.simple
 import org.jetbrains.kotlin.analysis.api.scopes.declaredMemberScope
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
@@ -55,6 +57,7 @@ import org.jetbrains.kotlin.idea.base.psi.addModifierKeyword
 import org.jetbrains.kotlin.idea.base.psi.removeModifierKeyword
 import org.jetbrains.kotlin.idea.base.psi.replaced
 import org.jetbrains.kotlin.idea.base.psi.setPropertyInitializer
+import org.jetbrains.kotlin.idea.base.util.decapitalizeAsciiOnly
 import org.jetbrains.kotlin.idea.base.util.or
 import org.jetbrains.kotlin.idea.base.util.projectScope
 import org.jetbrains.kotlin.idea.codeinsight.utils.isRedundantGetter
@@ -67,6 +70,8 @@ import org.jetbrains.kotlin.idea.refactoring.isInterfaceClass
 import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.idea.references.readWriteAccess
 import org.jetbrains.kotlin.idea.util.CommentSaver
+import org.jetbrains.kotlin.idea.util.renderToStringIfPresent
+import org.jetbrains.kotlin.idea.util.withShortNames
 import org.jetbrains.kotlin.j2k.ConverterContext
 import org.jetbrains.kotlin.j2k.PostProcessing
 import org.jetbrains.kotlin.j2k.PostProcessingApplier
@@ -76,6 +81,7 @@ import org.jetbrains.kotlin.j2k.asGetterName
 import org.jetbrains.kotlin.j2k.asSetterName
 import org.jetbrains.kotlin.j2k.descendantsOfType
 import org.jetbrains.kotlin.j2k.elements
+import org.jetbrains.kotlin.j2k.escaped
 import org.jetbrains.kotlin.j2k.externalCodeProcessing.JKFakeFieldData
 import org.jetbrains.kotlin.j2k.externalCodeProcessing.JKFieldData
 import org.jetbrains.kotlin.j2k.externalCodeProcessing.JKPhysicalMethodData
@@ -126,11 +132,7 @@ import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 import org.jetbrains.kotlin.psi.psiUtil.isAncestor
 import org.jetbrains.kotlin.psi.psiUtil.isPrivate
 import org.jetbrains.kotlin.psi.psiUtil.visibilityModifierTypeOrDefault
-import org.jetbrains.kotlin.types.Variance
-import org.jetbrains.kotlin.util.capitalizeDecapitalize.decapitalizeAsciiOnly
-import org.jetbrains.kotlin.utils.addToStdlib.firstIsInstanceOrNull
-import org.jetbrains.kotlin.utils.addToStdlib.safeAs
-import org.jetbrains.kotlin.utils.mapToIndex
+import org.jetbrains.kotlin.resolution.KtResolvableCall
 
 /**
  * This processing tries to convert functions that look like getters and setters
@@ -181,7 +183,7 @@ internal class K2ConvertGettersAndSettersToPropertyProcessing : PostProcessing {
             }
         }
 
-        val converter = ClassConverter(psiFactory, index)
+        val converter = ClassConverter(psiFactory, index, collectOuterReceivers(index))
         return listOf(UsagesApplier(converter, classesWithAccessors.values.flatten())) +
                 classesWithAccessors.map { (klass, propertiesWithAccessors) ->
                     Applier(ApplicationInfo(converter, klass, propertiesWithAccessors))
@@ -208,6 +210,26 @@ private fun buildUsageIndex(
         )
     }.distinct().associateWith { element ->
         search(element, fullScope, true).findAll().mapNotNull { (it.element as? KtElement)?.createSmartPointer() }
+    }
+}
+
+/** Maps a usage in a nested class or an object expression to `this@Outer`, where `Outer` is its implicit receiver class. */
+private fun collectOuterReceivers(index: UsageIndex): Map<SmartPsiElementPointer<KtElement>, String> = buildMap {
+    for ((declaration, pointers) in index) {
+        val declaringClass = declaration.getStrictParentOfType<KtClassOrObject>()
+        for (pointer in pointers) {
+            val usage = pointer.element ?: continue
+            val usageClass = usage.getStrictParentOfType<KtClassOrObject>()?.takeIf { it != declaringClass } ?: continue
+            val receiverClassName = analyze(usage) {
+                val receiver = (usage as? KtResolvableCall)?.resolveSuccessfulCall()?.simple?.dispatchReceiver as? KaImplicitReceiverValue
+                when (val receiverClass = receiver?.symbol) {
+                    null -> declaringClass?.takeIf { it.isAncestor(usage) }?.name
+                    usageClass.symbol -> null
+                    else -> (receiverClass as? KaNamedClassSymbol)?.name?.asString()
+                }
+            } ?: continue
+            put(pointer, "this@${receiverClassName.escaped()}")
+        }
     }
 }
 
@@ -264,7 +286,7 @@ private object PropertiesDataCollector {
         val visited = Array(size) { false }
 
         val symbols = mapNotNull { it.symbol as? KaClassSymbol }
-        val symbolToIndex = symbols.mapToIndex()
+        val symbolToIndex = symbols.withIndex().associate { it.value to it.index }
         val outers = symbols.map { symbol ->
             symbol.superClassAndSuperInterfaces().mapNotNull { symbolToIndex[it] }
         }
@@ -304,9 +326,9 @@ private object PropertiesDataCollector {
 
     context(_: KaSession)
     private fun collectPropertyData(klass: KtClassOrObject, propertyInfoGroup: List<PropertyInfo>): PropertyData? {
-        val property = propertyInfoGroup.firstIsInstanceOrNull<RealProperty>()
-        val getter = propertyInfoGroup.firstIsInstanceOrNull<RealGetter>()
-        val setter = propertyInfoGroup.firstIsInstanceOrNull<RealSetter>()?.takeIf { setterCandidate ->
+        val property = propertyInfoGroup.firstNotNullOfOrNull { it as? RealProperty }
+        val getter = propertyInfoGroup.firstNotNullOfOrNull { it as? RealGetter }
+        val setter = propertyInfoGroup.firstNotNullOfOrNull { it as? RealSetter }?.takeIf { setterCandidate ->
             if (getter == null) return@takeIf true
             val getterType = getter.function.symbol.returnType
             val setterType = setterCandidate.function.symbol.valueParameters.first().returnType
@@ -330,7 +352,7 @@ private object PropertiesDataCollector {
         propertyNameToSuperType[klass to name] = type
 
         val renderedType =
-            type.takeIf { it !is KaErrorType }?.render(KaTypeRendererForSource.WITH_SHORT_NAMES, position = Variance.INVARIANT)
+            KaRenderer.withShortNames.renderToStringIfPresent(type.takeIf { it !is KaErrorType })
                 ?: getter?.function?.typeReference?.text
                 ?: setter?.function?.valueParameters?.firstOrNull()?.typeReference?.text
 
@@ -624,7 +646,7 @@ private class PropertiesDataFilter(
 
     context(_: KaSession)
     private fun KtProperty.overridesVarProperty(): Boolean =
-        symbol.directlyOverriddenSymbols.any { it.safeAs<KaVariableSymbol>()?.isVal == false }
+        symbol.directlyOverriddenSymbols.any { (it as? KaVariableSymbol)?.isVal == false }
 
     private fun KtNamedFunction.hasOverrides(): Boolean {
         val lightMethod = toLightMethods().singleOrNull() ?: return false
@@ -721,7 +743,8 @@ private class ExternalProcessingUpdater(private val processing: NewExternalCodeP
  */
 private class ClassConverter(
     private val psiFactory: KtPsiFactory,
-    private val index: UsageIndex
+    private val index: UsageIndex,
+    private val outerReceivers: Map<SmartPsiElementPointer<KtElement>, String>,
 ) {
     fun convertClass(klass: KtClassOrObject, propertiesWithAccessors: List<PropertyWithAccessors>) {
         for (propertyWithAccessors in propertiesWithAccessors) {
@@ -749,10 +772,11 @@ private class ClassConverter(
     private fun usageRewrites(propertyWithAccessors: PropertyWithAccessors): List<UsageRewrite> {
         val (property, getter, setter) = propertyWithAccessors
         val rewrites = mutableListOf<UsageRewrite>()
-        fun addRewrites(target: KtElement, action: (usage: KtElement) -> Unit) {
+        fun addRewrites(target: KtElement, action: (usage: KtElement, receiver: String) -> Unit) {
             for (pointer in index[target].orEmpty()) {
                 val usage = pointer.element ?: continue
-                rewrites += UsageRewrite(pointer, usage.textRange.startOffset, action)
+                val receiver = outerReceivers[pointer] ?: "this"
+                rewrites += UsageRewrite(pointer, usage.textRange.startOffset) { action(it, receiver) }
             }
         }
 
@@ -763,18 +787,18 @@ private class ClassConverter(
         }
         if (ktProperty != null) {
             val accessorBodies = listOfNotNull(getter.body, setter?.body)
-            addRewrites(ktProperty) { usage ->
+            addRewrites(ktProperty) { usage, receiver ->
                 when {
                     accessorBodies.any { it.isAncestor(usage) } -> usage.replaceWithFieldKeyword()
-                    property is MergedProperty -> usage.replaceWithPropertyAccess(property.name)
+                    property is MergedProperty -> usage.replaceWithPropertyAccess(property.name, receiver)
                 }
             }
         }
         if (getter is RealGetter) {
-            addRewrites(getter.function) { usage -> usage.replaceGetterCall(getter.name) }
+            addRewrites(getter.function) { usage, receiver -> usage.replaceGetterCall(getter.name, receiver) }
         }
         if (setter is RealSetter) {
-            addRewrites(setter.function) { usage -> usage.replaceSetterCall(property.name) }
+            addRewrites(setter.function) { usage, receiver -> usage.replaceSetterCall(property.name, receiver) }
         }
         return rewrites
     }
@@ -786,31 +810,31 @@ private class ClassConverter(
         referenceExpression.replace(psiFactory.createExpression(FIELD_KEYWORD.value))
     }
 
-    private fun KtElement.replaceWithPropertyAccess(name: String) {
+    private fun KtElement.replaceWithPropertyAccess(name: String, receiver: String) {
         val replacer =
             if (parent is KtQualifiedExpression) psiFactory.createExpression(name)
-            else psiFactory.createExpression("this.$name")
+            else psiFactory.createExpression("$receiver.$name")
         replace(replacer)
     }
 
-    private fun KtElement.replaceGetterCall(propertyName: String) {
+    private fun KtElement.replaceGetterCall(propertyName: String, receiver: String) {
         val callExpression = getStrictParentOfType<KtCallExpression>() ?: return
         val qualifier = callExpression.getQualifiedExpressionForSelector()
         if (qualifier != null) {
             qualifier.replace(psiFactory.createExpression("${qualifier.receiverExpression.text}.$propertyName"))
         } else {
-            callExpression.replace(psiFactory.createExpression("this.$propertyName"))
+            callExpression.replace(psiFactory.createExpression("$receiver.$propertyName"))
         }
     }
 
-    private fun KtElement.replaceSetterCall(propertyName: String) {
+    private fun KtElement.replaceSetterCall(propertyName: String, receiver: String) {
         val callExpression = getStrictParentOfType<KtCallExpression>() ?: return
         val qualifier = callExpression.getQualifiedExpressionForSelector()
         val newValue = callExpression.valueArguments.single()
         if (qualifier != null) {
             qualifier.replace(psiFactory.createExpression("${qualifier.receiverExpression.text}.$propertyName = ${newValue.text}"))
         } else {
-            callExpression.replace(psiFactory.createExpression("this.$propertyName = ${newValue.text}"))
+            callExpression.replace(psiFactory.createExpression("$receiver.$propertyName = ${newValue.text}"))
         }
     }
 
@@ -953,7 +977,7 @@ private class ClassConverter(
 
     private fun addSetter(setter: Setter, ktProperty: KtProperty): KtPropertyAccessor {
         val modifiers = setter.modifiersText?.takeIf { it.isNotEmpty() }
-            ?: setter.safeAs<RealSetter>()?.function?.visibilityModifierTypeOrDefault()?.value
+            ?: (setter as? RealSetter)?.function?.visibilityModifierTypeOrDefault()?.value
             ?: ktProperty.visibilityModifierTypeOrDefault().value
 
         val ktSetter = psiFactory.createSetter(setter.body, setter.parameterName, modifiers)
@@ -1058,7 +1082,7 @@ private class ClassConverter(
         fun KtPropertyAccessor.singleBodyStatementExpression(): KtExpression? =
             bodyBlockExpression?.statements
                 ?.singleOrNull()
-                ?.safeAs<KtReturnExpression>()
+                ?.let { it as? KtReturnExpression }
                 ?.takeIf { it.labeledExpression == null }
                 ?.returnedExpression
 

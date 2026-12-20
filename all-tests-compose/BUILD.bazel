@@ -1,3 +1,4 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 
@@ -18,18 +19,17 @@ jvm_library(
     runtime_deps = ["//plugins/kotlin/jvm-debugger/test/compose:compose_test_lib"],
     deps = [
         # do not sort,
-        "//plugins/kotlin/tests-compose:tests-compose_test_lib",
+        "//plugins/kotlin/tests-compose",
         "//plugins/kotlin/refactorings/kotlin.refactorings.tests.k2:kotlin-refactorings-tests_test_lib",
     ],
 )
 ### auto-generated section `build kotlin.compose-all-tests.k2` end
 
 ### auto-generated section `iml kotlin.compose-all-tests.k2` start
-exports_files(
-    [
-        "kotlin.compose-all-tests.k2.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "kotlin.compose-all-tests.k2",
+    resources = False,
+    target = "compose-all-tests-k2_test_lib",
 )
 ### auto-generated section `iml kotlin.compose-all-tests.k2` end
 

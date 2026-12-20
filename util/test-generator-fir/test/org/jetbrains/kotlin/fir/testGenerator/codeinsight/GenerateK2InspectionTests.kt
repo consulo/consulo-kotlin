@@ -13,10 +13,12 @@ import org.jetbrains.kotlin.idea.inspections.tests.AbstractK2LocalInspectionAndG
 import org.jetbrains.kotlin.idea.inspections.tests.AbstractK2LocalInspectionTest
 import org.jetbrains.kotlin.idea.inspections.tests.AbstractK2MultiFileInspectionTest
 import org.jetbrains.kotlin.idea.inspections.tests.AbstractK2MultiFileLocalInspectionTest
+import org.jetbrains.kotlin.idea.inspections.tests.AbstractKotlinInspectionWarningsTest
 import org.jetbrains.kotlin.idea.quickfix.tests.AbstractK2MultiFileQuickFixTest
 import org.jetbrains.kotlin.idea.quickfix.tests.AbstractK2QuickFixTest
 import org.jetbrains.kotlin.testGenerator.model.GroupCategory.INSPECTIONS
 import org.jetbrains.kotlin.testGenerator.model.GroupCategory.QUICKFIXES
+import org.jetbrains.kotlin.testGenerator.model.Junit5Suite
 import org.jetbrains.kotlin.testGenerator.model.MutableTWorkspace
 import org.jetbrains.kotlin.testGenerator.model.Patterns
 import org.jetbrains.kotlin.testGenerator.model.Patterns.DIRECTORY
@@ -30,7 +32,7 @@ internal fun MutableTWorkspace.generateK2InspectionTests() {
     val idea = "idea/tests/testData/"
 
     testGroup("code-insight/inspections-k2/tests", category = INSPECTIONS, testDataPath = "../../..") {
-        testClass<AbstractK2LocalInspectionTest>(commonSuite = false) {
+        testClass<AbstractK2LocalInspectionTest>(commonSuite = false, junit5 = Junit5Suite()) {
             val pattern = Patterns.forRegex("^([\\w\\-_\\.]+)\\.(kt|kts)$")
             model("${idea}/inspectionsLocal/unusedContextParameterCall", pattern = pattern)
             model("${idea}/inspectionsLocal/unusedVariable", pattern = pattern)
@@ -43,6 +45,7 @@ internal fun MutableTWorkspace.generateK2InspectionTests() {
             model("${idea}/inspectionsLocal/doubleBang")
             model("${idea}/inspectionsLocal/doubleNegation")
             model("${idea}/inspectionsLocal/emptyRange")
+            model("${idea}/inspectionsLocal/removeEmptyPrimaryConstructor")
             model("${idea}/inspectionsLocal/safeCastWithReturn")
             model("${idea}/intentions/removeExplicitSuperQualifier")
             model("${idea}/intentions/destructuringInLambda")
@@ -163,6 +166,7 @@ internal fun MutableTWorkspace.generateK2InspectionTests() {
             model("${idea}/inspectionsLocal/convertExplicitContextArgumentToImplicit")
             model("${idea}/inspectionsLocal/convertImplicitContextArgumentToExplicit")
             model("${idea}/inspectionsLocal/redundantCompanionReference")
+            model("${idea}/inspectionsLocal/redundantDiagnosticSuppress")
             model("${idea}/inspectionsLocal/replacePutWithAssignment")
             model("${idea}/inspectionsLocal/replaceRangeStartEndInclusiveWithFirstLast")
             model("${idea}/inspectionsLocal/replaceStringFormatWithLiteral")
@@ -202,7 +206,7 @@ internal fun MutableTWorkspace.generateK2InspectionTests() {
             model("${idea}/intentions/convertReferenceToLambda", pattern = pattern)
         }
 
-        testClass<AbstractAllOpenLocalInspectionTest> {
+        testClass<AbstractAllOpenLocalInspectionTest>(junit5 = Junit5Suite()) {
             model("${idea}/inspectionsPlugins/allOpen/local", pattern = Patterns.KT_WITHOUT_DOTS)
         }
 
@@ -212,12 +216,12 @@ internal fun MutableTWorkspace.generateK2InspectionTests() {
          */
         val packageName = AbstractK2LocalInspectionAndGeneralHighlightingTest::class.java.`package`.name
         val generatedClassName = "$packageName.K2UnusedSymbolHighlightingTestGenerated"
-        testClass<AbstractK2LocalInspectionAndGeneralHighlightingTest>(generatedClassName) {
+        testClass<AbstractK2LocalInspectionAndGeneralHighlightingTest>(generatedClassName, junit5 = Junit5Suite()) {
             model("${idea}/inspectionsLocal/unusedSymbol", pattern = Patterns.KT_WITHOUT_DOTS)
             model("${idea}/inspectionsLocal/unusedContextParameter", pattern = Patterns.KT_WITHOUT_DOTS)
         }
 
-        testClass<AbstractK2InspectionTest> {
+        testClass<AbstractK2InspectionTest>(junit5 = Junit5Suite()) {
             val pattern = Patterns.forRegex("^(inspections\\.test)$")
             model("${idea}/inspections/enumValuesSoftDeprecateInJava", pattern = pattern)
             model("${idea}/inspections/enumValuesSoftDeprecateInKotlin", pattern = pattern)
@@ -235,11 +239,11 @@ internal fun MutableTWorkspace.generateK2InspectionTests() {
             model("${idea}/intentions/removeExplicitTypeArguments", pattern = pattern)
         }
 
-        testClass<AbstractK2MultiFileInspectionTest> {
+        testClass<AbstractK2MultiFileInspectionTest>(junit5 = Junit5Suite()) {
             model("${idea}/multiFileInspections", pattern = Patterns.TEST)
         }
 
-        testClass<AbstractK2MultiFileLocalInspectionTest> {
+        testClass<AbstractK2MultiFileLocalInspectionTest>(junit5 = Junit5Suite()) {
             val pattern = Patterns.forRegex("^([\\w\\-_]+)\\.test$")
             model("${idea}/multiFileLocalInspections/unusedSymbol", pattern = pattern)
             model("${idea}/multiFileLocalInspections/reconcilePackageWithDirectory", pattern = pattern)
@@ -250,17 +254,17 @@ internal fun MutableTWorkspace.generateK2InspectionTests() {
             model("code-insight/inspections-k2/tests/testData/multiFileInspectionsLocal", pattern = pattern)
         }
 
-        testClass<AbstractK2AmbiguousActualsTest> {
+        testClass<AbstractK2AmbiguousActualsTest>(junit5 = Junit5Suite()) {
             model("${idea}/multiplatform/ambiguousActuals", pattern = DIRECTORY, isRecursive = false)
         }
 
-        testClass<AbstractK2ActualExpectTest> {
+        testClass<AbstractK2ActualExpectTest>(junit5 = Junit5Suite()) {
             val pattern = Patterns.forRegex("^([\\w\\-_]+)\\.kt$")
             model("code-insight/inspections-k2/tests/testData/multiplatform/actualExpect/", pattern = pattern, isRecursive = false)
         }
     }
     testGroup("code-insight/inspections-k2/tests", category = QUICKFIXES, testDataPath = "../../..") {
-        testClass<AbstractK2QuickFixTest> {
+        testClass<AbstractK2QuickFixTest>(junit5 = Junit5Suite()) {
             val pattern = Patterns.forRegex("^([\\w\\-_]+)\\.kt$")
             model("${idea}/quickfix/redundantIf", pattern = pattern)
             model("${idea}/quickfix/changeSignature", pattern = pattern)
@@ -274,19 +278,24 @@ internal fun MutableTWorkspace.generateK2InspectionTests() {
             model("${idea}/quickfix/protectedInFinal", pattern = pattern)
             model("${idea}/quickfix/redundantInterpolationPrefix", pattern = pattern)
             model("${idea}/quickfix/addInterpolationPrefixUnresolvedReference", pattern = pattern)
+            model("${idea}/quickfix/canConvertToMultiDollarString", pattern = pattern)
             model("${idea}/quickfix/unsupportedFeature", pattern = pattern)
             model("${idea}/intentions/convertSecondaryConstructorToPrimary", pattern = pattern)
         }
 
-        testClass<AbstractK2MultiFileQuickFixTest> {
+        testClass<AbstractK2MultiFileQuickFixTest>(junit5 = Junit5Suite()) {
             val pattern = Patterns.forRegex("""^(\w+)\.((before\.Main\.\w+)|(test))$""")
-            model("${idea}/quickfix/optIn", pattern = pattern, testMethodName = "doTestWithExtraFile")
-            model("${idea}/quickfix/changeSignature", pattern = pattern, testMethodName = "doTestWithExtraFile")
+            model("${idea}/quickfix/optIn", pattern = pattern)
+            model("${idea}/quickfix/changeSignature", pattern = pattern)
         }
     }
 
     testGroup("code-insight/inspections-k2/tests", category = INSPECTIONS) {
-        testClass<AbstractSharedK2InspectionTest> {
+        testClass<AbstractKotlinInspectionWarningsTest>(commonSuite = false, junit5 = Junit5Suite(useTestApplication = false)) {
+            model("inspectionsLocal/redundantSemicolon", isRecursive = false)
+        }
+
+        testClass<AbstractSharedK2InspectionTest>(junit5 = Junit5Suite()) {
             val pattern = Patterns.forRegex("^(inspections\\.test)$")
             model("inspections", pattern = pattern)
             model("inspectionsLocal", pattern = pattern)
@@ -295,19 +304,20 @@ internal fun MutableTWorkspace.generateK2InspectionTests() {
 
     testGroup("code-insight/inspections-k2/tests", category = QUICKFIXES) {
         val relativeIdea = "../../../../$idea"
-        testClass<AbstractK2SharedQuickFixTest> {
+        testClass<AbstractK2SharedQuickFixTest>(junit5 = Junit5Suite()) {
             val pattern = Patterns.forRegex("^([\\w\\-_]+)\\.kt$")
             model("quickfix", pattern = pattern)
 
             model("${relativeIdea}/quickfix/optimizeImports", pattern = pattern)
         }
 
-        testClass<AbstractSharedK2MultiFileQuickFixTest> {
+        testClass<AbstractSharedK2MultiFileQuickFixTest>(junit5 = Junit5Suite()) {
             val pattern = Patterns.forRegex("""^(\w+)\.((before\.Main\.\w+)|(test))$""")
-            model("${relativeIdea}/quickfix/optimizeImports", pattern = pattern, testMethodName = "doTestWithExtraFile")
+            model("${relativeIdea}/quickfix/optimizeImports", pattern = pattern)
         }
 
         testClass<AbstractCoroutineNonBlockingContextDetectionTest>(
+            junit5 = Junit5Suite(),
             generatedClassName = "org.jetbrains.kotlin.idea.codeInsight.inspections.SharedK2CoroutineNonBlockingContextDetectionTestGenerated"
         ) {
             model("inspections/blockingCallsDetection", pattern = KT)

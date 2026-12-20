@@ -5,7 +5,6 @@ package org.jetbrains.kotlin.idea.core.script.modules.impl
 
 import com.intellij.platform.workspace.jps.entities.ModuleId
 import com.intellij.platform.workspace.jps.entities.SdkId
-import com.intellij.platform.workspace.storage.ConnectionId
 import com.intellij.platform.workspace.storage.EntitySource
 import com.intellij.platform.workspace.storage.GeneratedCodeApiVersion
 import com.intellij.platform.workspace.storage.GeneratedCodeImplVersion
@@ -34,7 +33,6 @@ import org.jetbrains.kotlin.idea.core.script.modules.ScriptDiagnosticData
 @OptIn(WorkspaceEntityInternalApi::class)
 internal class KotlinScriptEntityImpl(private val dataSource: KotlinScriptEntityData) : KotlinScriptEntity,
     WorkspaceEntityBase(dataSource) {
-
     override val virtualFileUrl: VirtualFileUrl
         get() {
             readField("virtualFileUrl")
@@ -44,6 +42,16 @@ internal class KotlinScriptEntityImpl(private val dataSource: KotlinScriptEntity
         get() {
             readField("dependencies")
             return dataSource.dependencies
+        }
+    override val definitionId: String
+        get() {
+            readField("definitionId")
+            return dataSource.definitionId
+        }
+    override val definitionFingerprint: Long
+        get() {
+            readField("definitionFingerprint")
+            return dataSource.definitionFingerprint
         }
     override val sdkId: SdkId?
         get() {
@@ -63,16 +71,11 @@ internal class KotlinScriptEntityImpl(private val dataSource: KotlinScriptEntity
             return dataSource.entitySource
         }
 
-    override fun connectionIdList(): List<ConnectionId> {
-        return emptyList()
-    }
-
     internal class Builder(result: KotlinScriptEntityData?) :
         ModifiableWorkspaceEntityBase<KotlinScriptEntity, KotlinScriptEntityData>(result), KotlinScriptEntityBuilder {
         internal constructor() : this(KotlinScriptEntityData())
 
         override fun checkInitialization() {
-            val _diff = diff
             if (!getEntityData().isEntitySourceInitialized()) {
                 error("Field WorkspaceEntity#entitySource should be initialized")
             }
@@ -82,10 +85,9 @@ internal class KotlinScriptEntityImpl(private val dataSource: KotlinScriptEntity
             if (!getEntityData().isDependenciesInitialized()) {
                 error("Field KotlinScriptEntity#dependencies should be initialized")
             }
-        }
-
-        override fun connectionIdList(): List<ConnectionId> {
-            return emptyList()
+            if (!getEntityData().isDefinitionIdInitialized()) {
+                error("Field KotlinScriptEntity#definitionId should be initialized")
+            }
         }
 
         override fun afterModification() {
@@ -103,12 +105,14 @@ internal class KotlinScriptEntityImpl(private val dataSource: KotlinScriptEntity
             }
         }
 
-        // Relabeling code, move information from dataSource to this builder
         override fun relabel(dataSource: WorkspaceEntity, parents: Set<WorkspaceEntity>?) {
             dataSource as KotlinScriptEntity
             if (this.entitySource != dataSource.entitySource) this.entitySource = dataSource.entitySource
             if (this.virtualFileUrl != dataSource.virtualFileUrl) this.virtualFileUrl = dataSource.virtualFileUrl
             if (this.dependencies != dataSource.dependencies) this.dependencies = dataSource.dependencies.toMutableList()
+            if (this.definitionId != dataSource.definitionId) this.definitionId = dataSource.definitionId
+            if (this.definitionFingerprint != dataSource.definitionFingerprint) this.definitionFingerprint =
+                dataSource.definitionFingerprint
             if (this.sdkId != dataSource.sdkId) this.sdkId = dataSource.sdkId
             if (this.configurationId != dataSource.configurationId) this.configurationId = dataSource.configurationId
             if (this.relatedModuleIds != dataSource.relatedModuleIds) this.relatedModuleIds = dataSource.relatedModuleIds.toMutableList()
@@ -116,36 +120,28 @@ internal class KotlinScriptEntityImpl(private val dataSource: KotlinScriptEntity
             updateChildToParentReferences(parents)
         }
 
-        override fun index() {
-            index(this, "virtualFileUrl", this.virtualFileUrl)
+        override fun collectVirtualFileUrls(): Set<VirtualFileUrl> {
+            return setOf(this.virtualFileUrl)
         }
 
-        override var entitySource: EntitySource
-            get() = getEntityData().entitySource
-            set(value) {
-                checkModificationAllowed()
-                getEntityData(true).entitySource = value
-                changedProperty.add("entitySource")
-            }
         override var virtualFileUrl: VirtualFileUrl
             get() = getEntityData().virtualFileUrl
             set(value) {
                 checkModificationAllowed()
                 getEntityData(true).virtualFileUrl = value
-                changedProperty.add("virtualFileUrl")
-                val _diff = diff
-                if (_diff != null) {
-                    index(this, "virtualFileUrl", value)
+                addChangedProperty("virtualFileUrl")
+                if (inDiff()) {
+                    index(this, collectVirtualFileUrls())
                 }
             }
         private val dependenciesUpdater: (value: List<KotlinScriptLibraryEntityId>) -> Unit = { value ->
-            changedProperty.add("dependencies")
+            addChangedProperty("dependencies")
         }
         override var dependencies: MutableList<KotlinScriptLibraryEntityId>
             get() {
                 val collection_dependencies = getEntityData().dependencies
                 if (collection_dependencies !is MutableWorkspaceList) return collection_dependencies
-                if (diff == null || modifiable.get()) {
+                if (outOfDiffOrModifiable()) {
                     collection_dependencies.setModificationUpdateAction(dependenciesUpdater)
                 } else {
                     collection_dependencies.cleanModificationUpdateAction()
@@ -157,28 +153,42 @@ internal class KotlinScriptEntityImpl(private val dataSource: KotlinScriptEntity
                 getEntityData(true).dependencies = value
                 dependenciesUpdater.invoke(value)
             }
+        override var definitionId: String
+            get() = getEntityData().definitionId
+            set(value) {
+                checkModificationAllowed()
+                getEntityData(true).definitionId = value
+                addChangedProperty("definitionId")
+            }
+        override var definitionFingerprint: Long
+            get() = getEntityData().definitionFingerprint
+            set(value) {
+                checkModificationAllowed()
+                getEntityData(true).definitionFingerprint = value
+                addChangedProperty("definitionFingerprint")
+            }
         override var sdkId: SdkId?
             get() = getEntityData().sdkId
             set(value) {
                 checkModificationAllowed()
                 getEntityData(true).sdkId = value
-                changedProperty.add("sdkId")
+                addChangedProperty("sdkId")
             }
         override var configurationId: ScriptCompilationConfigurationId?
             get() = getEntityData().configurationId
             set(value) {
                 checkModificationAllowed()
                 getEntityData(true).configurationId = value
-                changedProperty.add("configurationId")
+                addChangedProperty("configurationId")
             }
         private val relatedModuleIdsUpdater: (value: List<ModuleId>) -> Unit = { value ->
-            changedProperty.add("relatedModuleIds")
+            addChangedProperty("relatedModuleIds")
         }
         override var relatedModuleIds: MutableList<ModuleId>
             get() {
                 val collection_relatedModuleIds = getEntityData().relatedModuleIds
                 if (collection_relatedModuleIds !is MutableWorkspaceList) return collection_relatedModuleIds
-                if (diff == null || modifiable.get()) {
+                if (outOfDiffOrModifiable()) {
                     collection_relatedModuleIds.setModificationUpdateAction(relatedModuleIdsUpdater)
                 } else {
                     collection_relatedModuleIds.cleanModificationUpdateAction()
@@ -191,13 +201,13 @@ internal class KotlinScriptEntityImpl(private val dataSource: KotlinScriptEntity
                 relatedModuleIdsUpdater.invoke(value)
             }
         private val reportsUpdater: (value: List<ScriptDiagnosticData>) -> Unit = { value ->
-            changedProperty.add("reports")
+            addChangedProperty("reports")
         }
         override var reports: MutableList<ScriptDiagnosticData>
             get() {
                 val collection_reports = getEntityData().reports
                 if (collection_reports !is MutableWorkspaceList) return collection_reports
-                if (diff == null || modifiable.get()) {
+                if (outOfDiffOrModifiable()) {
                     collection_reports.setModificationUpdateAction(reportsUpdater)
                 } else {
                     collection_reports.cleanModificationUpdateAction()
@@ -218,12 +228,15 @@ internal class KotlinScriptEntityImpl(private val dataSource: KotlinScriptEntity
 internal class KotlinScriptEntityData : WorkspaceEntityData<KotlinScriptEntity>(), SoftLinkable {
     lateinit var virtualFileUrl: VirtualFileUrl
     lateinit var dependencies: MutableList<KotlinScriptLibraryEntityId>
+    lateinit var definitionId: String
+    var definitionFingerprint: Long = 0
     var sdkId: SdkId? = null
     var configurationId: ScriptCompilationConfigurationId? = null
     var relatedModuleIds: MutableList<ModuleId> = listOf<ModuleId>().toMutableWorkspaceList()
     var reports: MutableList<ScriptDiagnosticData> = listOf<ScriptDiagnosticData>().toMutableWorkspaceList()
     internal fun isVirtualFileUrlInitialized(): Boolean = ::virtualFileUrl.isInitialized
     internal fun isDependenciesInitialized(): Boolean = ::dependencies.isInitialized
+    internal fun isDefinitionIdInitialized(): Boolean = ::definitionId.isInitialized
     override fun getLinks(): Set<SymbolicEntityId<*>> {
         val result = HashSet<SymbolicEntityId<*>>()
         for (item in dependencies) {
@@ -382,17 +395,12 @@ internal class KotlinScriptEntityData : WorkspaceEntityData<KotlinScriptEntity>(
     }
 
     override fun createDetachedEntity(parents: List<WorkspaceEntityBuilder<*>>): WorkspaceEntityBuilder<*> {
-        return KotlinScriptEntity(virtualFileUrl, dependencies, entitySource) {
+        return KotlinScriptEntity(virtualFileUrl, dependencies, definitionId, definitionFingerprint, entitySource) {
             this.sdkId = this@KotlinScriptEntityData.sdkId
             this.configurationId = this@KotlinScriptEntityData.configurationId
             this.relatedModuleIds = this@KotlinScriptEntityData.relatedModuleIds.toMutableWorkspaceList()
             this.reports = this@KotlinScriptEntityData.reports.toMutableWorkspaceList()
         }
-    }
-
-    override fun getRequiredParents(): List<Class<out WorkspaceEntity>> {
-        val res = mutableListOf<Class<out WorkspaceEntity>>()
-        return res
     }
 
     override fun equals(other: Any?): Boolean {
@@ -402,6 +410,8 @@ internal class KotlinScriptEntityData : WorkspaceEntityData<KotlinScriptEntity>(
         if (this.entitySource != other.entitySource) return false
         if (this.virtualFileUrl != other.virtualFileUrl) return false
         if (this.dependencies != other.dependencies) return false
+        if (this.definitionId != other.definitionId) return false
+        if (this.definitionFingerprint != other.definitionFingerprint) return false
         if (this.sdkId != other.sdkId) return false
         if (this.configurationId != other.configurationId) return false
         if (this.relatedModuleIds != other.relatedModuleIds) return false
@@ -415,6 +425,8 @@ internal class KotlinScriptEntityData : WorkspaceEntityData<KotlinScriptEntity>(
         other as KotlinScriptEntityData
         if (this.virtualFileUrl != other.virtualFileUrl) return false
         if (this.dependencies != other.dependencies) return false
+        if (this.definitionId != other.definitionId) return false
+        if (this.definitionFingerprint != other.definitionFingerprint) return false
         if (this.sdkId != other.sdkId) return false
         if (this.configurationId != other.configurationId) return false
         if (this.relatedModuleIds != other.relatedModuleIds) return false
@@ -426,6 +438,8 @@ internal class KotlinScriptEntityData : WorkspaceEntityData<KotlinScriptEntity>(
         var result = entitySource.hashCode()
         result = 31 * result + virtualFileUrl.hashCode()
         result = 31 * result + dependencies.hashCode()
+        result = 31 * result + definitionId.hashCode()
+        result = 31 * result + definitionFingerprint.hashCode()
         result = 31 * result + sdkId.hashCode()
         result = 31 * result + configurationId.hashCode()
         result = 31 * result + relatedModuleIds.hashCode()
@@ -437,6 +451,8 @@ internal class KotlinScriptEntityData : WorkspaceEntityData<KotlinScriptEntity>(
         var result = javaClass.hashCode()
         result = 31 * result + virtualFileUrl.hashCode()
         result = 31 * result + dependencies.hashCode()
+        result = 31 * result + definitionId.hashCode()
+        result = 31 * result + definitionFingerprint.hashCode()
         result = 31 * result + sdkId.hashCode()
         result = 31 * result + configurationId.hashCode()
         result = 31 * result + relatedModuleIds.hashCode()

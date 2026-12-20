@@ -15,7 +15,6 @@ import com.intellij.psi.PsiTypes
 import com.intellij.psi.tree.IElementType
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.base.KaConstantValue
-import org.jetbrains.kotlin.analysis.api.components.isClassType
 import org.jetbrains.kotlin.analysis.api.evaluation.evaluate
 import org.jetbrains.kotlin.analysis.api.expressions.expressionType
 import org.jetbrains.kotlin.analysis.api.resolution.function
@@ -136,10 +135,23 @@ private fun KaType.toDfTypeNotNullable(): DfType {
             }
         }
 
-        is KaTypeParameterType -> symbol.upperBounds.map { type -> type.toDfType() }.fold(DfType.TOP, DfType::meet)
-        is KaIntersectionType -> conjuncts.map { type -> type.toDfType() }.fold(DfType.TOP, DfType::meet)
+        is KaTypeParameterType -> symbol.upperBounds.meetAsDfType()
+        is KaIntersectionType -> conjuncts.meetAsDfType()
         else -> DfType.TOP
     }
+}
+
+/**
+ * Meets the DfTypes of all components of an intersection type (or of all upper bounds of a type parameter).
+ * Primitive and reference DfTypes use different representations, so meeting them yields BOTTOM, which would make
+ * a nullable intersection like `Int? & T?` look like it may only hold `null`. When primitive components are present,
+ * only their meet is kept and the other components are discarded. This is a conservative approximation:
+ * it may lose precision for incompatible bounds but never excludes values the intersection admits.
+ */
+context(_: KaSession)
+private fun List<KaType>.meetAsDfType(): DfType {
+    val dfTypes = map { type -> type.toDfType() }
+    return dfTypes.filterIsInstance<DfPrimitiveType>().ifEmpty { dfTypes }.fold(DfType.TOP, DfType::meet)
 }
 
 context(_: KaSession)
@@ -187,7 +199,7 @@ context(_: KaSession)
 internal fun KaType.getJvmAwareArrayElementType(): KaType? {
     if (!isArrayOrPrimitiveArray) return null
     val type = arrayElementType ?: return null
-    if (this.isClassType(StandardClassIds.Array) && type.classId in KaStandardTypeClassIds.PRIMITIVES) {
+    if (this.classId == StandardClassIds.Array && type.classId in KaStandardTypeClassIds.PRIMITIVES) {
         return type.withNullability(true)
     }
     return type

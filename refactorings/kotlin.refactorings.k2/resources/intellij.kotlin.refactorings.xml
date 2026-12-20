@@ -25,12 +25,11 @@
     <module name="intellij.kotlin.searching.base"/>
     <module name="intellij.libraries.fastutil"/>
     <module name="intellij.libraries.guava"/>
-    <module name="intellij.libraries.kotlinc.analysis.api"/>
-    <module name="intellij.libraries.kotlinc.analysis.api.k2"/>
-    <module name="intellij.libraries.kotlinc.analysis.api.platform.interface"/>
-    <module name="intellij.libraries.kotlinc.kotlin.compiler.common"/>
-    <module name="intellij.libraries.kotlinc.kotlin.compiler.fir"/>
-    <module name="intellij.libraries.kotlinc.symbol.light.classes"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.syntax.surface"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.surface"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.implementation"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.implementation.light.classes"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.fir.diagnostics"/>
     <module name="intellij.platform.analysis"/>
     <module name="intellij.platform.codeStyle"/>
     <module name="intellij.platform.concurrency"/>
@@ -96,6 +95,10 @@
             order="before javaProcessor"/>
     <refactoring.modPlanSafeDeleteProvider
             implementation="org.jetbrains.kotlin.idea.k2.refactoring.safeDelete.ModPlanKotlinSafeDeleteProvider"/>
+    <refactoring.modPlanCopyProvider
+            implementation="org.jetbrains.kotlin.idea.k2.refactoring.copy.ModPlanKotlinCopyProvider"/>
+    <refactoring.modPlanPullUpProvider
+            implementation="org.jetbrains.kotlin.idea.k2.refactoring.pullUp.ModPlanKotlinPullUpProvider"/>
     <refactoring.changeSignatureUsageProcessor
             implementation="org.jetbrains.kotlin.idea.k2.refactoring.changeSignature.KotlinChangeSignatureUsageProcessor"/>
 

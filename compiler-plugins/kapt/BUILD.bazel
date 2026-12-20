@@ -1,3 +1,4 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
 load("//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
@@ -44,7 +45,7 @@ jvm_library(
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-cli-options:libraries-kotlinc-kotlin-analysis-api-implementation-cli-options",
         "//plugins/kotlin/jps/util/runtime",
         "//platform/lang-core",
         "//platform/projectModel-api:projectModel",
@@ -52,18 +53,16 @@ jvm_library(
         "//plugins/kotlin/gradle/gradle-java",
         "//plugins/kotlin/gradle/gradle-tooling/impl",
         "//platform/lang-api:lang",
-        "//plugins/gradle:gradle-common",
+        "//plugins/gradle",
         "//plugins/kotlin/gradle/gradle",
     ],
 )
 ### auto-generated section `build intellij.kotlin.compilerPlugins.kapt` end
 
 ### auto-generated section `iml intellij.kotlin.compilerPlugins.kapt` start
-exports_files(
-    [
-        "intellij.kotlin.compilerPlugins.kapt.iml",
-        "resources/intellij.kotlin.compilerPlugins.kapt.xml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.compilerPlugins.kapt",
+    descriptors = ["resources/intellij.kotlin.compilerPlugins.kapt.xml"],
+    target = "kapt",
 )
 ### auto-generated section `iml intellij.kotlin.compilerPlugins.kapt` end

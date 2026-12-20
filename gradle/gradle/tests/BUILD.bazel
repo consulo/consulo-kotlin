@@ -1,5 +1,24 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+filegroup(
+    name = "testData",
+    srcs = glob(["resources/**"]),
+)
+
+jps_test(
+    name = "tests_test",
+    data = [
+        ":testData",
+        "//plugins/kotlin/gradle/gradle:statisticsSources",
+    ],
+    sandbox = True,
+    tags = ["kotlin-gradle-functional-tests"],
+    runtime_deps = [":tests_test_lib"],
+)
+
+### skip generation section `test intellij.kotlin.gradle.gradle.tests`
 
 ### auto-generated section `build intellij.kotlin.gradle.gradle.tests` start
 jvm_library(
@@ -20,10 +39,14 @@ jvm_library(
     ),
     visibility = ["//visibility:public"],
     exports = ["//libraries/kotlin/tooling-core:libraries-kotlin-tooling-core"],
+    runtime_deps = [
+        # do not sort,
+        "//community-resources:customization",
+        "//platform/main/intellij.platform.monolith.main:monolith-main",
+    ],
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
         "//plugins/kotlin/jps/util/runtime",
         "//libraries/kotlinc/kotlin-scripting-compiler-impl:libraries-kotlinc-kotlin-scripting-compiler-impl",
         "@lib//:kotlinc-kotlin-compiler-tests",
@@ -50,11 +73,10 @@ jvm_library(
         "//plugins/kotlin/gradle/gradle",
         "//plugins/kotlin/gradle/code-insight-common:kotlin-gradle-codeInsight-common",
         "//plugins/groovy/groovy-psi:psi",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/tests-common:common-testFramework",
+        "//plugins/kotlin/test-framework",
         "//plugins/gradle/java",
         "//libraries/kotlin/reflect",
-        "//plugins/gradle/java:java-tests_test_lib",
         "//plugins/kotlin/native",
         "//plugins/gradle/tooling-extension-impl:toolingExtension-impl",
         "//libraries/kotlinx/coroutines/core",
@@ -62,7 +84,6 @@ jvm_library(
         "//plugins/kotlin/run-configurations/jvm",
         "//plugins/groovy",
         "//plugins/kotlin/completion/tests-shared:kotlin-completion-tests-shared_test_lib",
-        "//libraries/testng",
         "//platform/testFramework",
         "//platform/testFramework/junit5",
         "//platform/util-ex",
@@ -73,17 +94,8 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.gradle.gradle.tests` end
 
 ### auto-generated section `iml intellij.kotlin.gradle.gradle.tests` start
-exports_files(
-    [
-        "intellij.kotlin.gradle.gradle.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.gradle.gradle.tests",
+    target = "tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.gradle.gradle.tests` end
-
-### auto-generated section `test intellij.kotlin.gradle.gradle.tests` start
-jps_test(
-    name = "tests_test",
-    runtime_deps = [":tests_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.gradle.gradle.tests` end

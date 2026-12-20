@@ -21,19 +21,19 @@ import com.intellij.refactoring.introduce.inplace.AbstractInplaceIntroducer
 import com.intellij.refactoring.util.CommonRefactoringUtil
 import com.intellij.usageView.UsageInfo
 import com.intellij.util.SmartList
+import com.intellij.util.containers.ContainerUtil
 import com.intellij.util.containers.MultiMap
 import org.jetbrains.annotations.Nls
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.components.asPsiType
-import org.jetbrains.kotlin.analysis.api.components.returnType
 import org.jetbrains.kotlin.analysis.api.expressions.expressionType
+import org.jetbrains.kotlin.analysis.api.expressions.returnType
 import org.jetbrains.kotlin.analysis.api.permissions.KaAllowAnalysisFromWriteAction
 import org.jetbrains.kotlin.analysis.api.permissions.KaAllowAnalysisOnEdt
 import org.jetbrains.kotlin.analysis.api.permissions.allowAnalysisFromWriteAction
 import org.jetbrains.kotlin.analysis.api.permissions.allowAnalysisOnEdt
-import org.jetbrains.kotlin.analysis.api.renderer.render
-import org.jetbrains.kotlin.analysis.api.renderer.types.impl.KaTypeRendererForSource
-import org.jetbrains.kotlin.analysis.api.renderer.types.renderers.KaFunctionalTypeRenderer
+import org.jetbrains.kotlin.analysis.api.rendering.KaRenderer
+import org.jetbrains.kotlin.analysis.api.rendering.renderToString
 import org.jetbrains.kotlin.analysis.api.resolution.KaImplicitReceiverValue
 import org.jetbrains.kotlin.analysis.api.resolution.KaReceiverValue
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulCall
@@ -101,9 +101,17 @@ import org.jetbrains.kotlin.idea.refactoring.introduce.substringContextOrThis
 import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.idea.util.application.executeCommand
 import org.jetbrains.kotlin.idea.util.application.isUnitTestMode
+import org.jetbrains.kotlin.idea.util.renderToStringIfPresent
+import org.jetbrains.kotlin.idea.util.withQualifiedDenotableSubtypes
+import org.jetbrains.kotlin.idea.util.withReflectionTypesAsFunctionTypes
+import org.jetbrains.kotlin.idea.util.withShortDenotableSubtypes
+import org.jetbrains.kotlin.idea.util.withShortDenotableSupertypes
+import org.jetbrains.kotlin.idea.util.withShortNames
+import org.jetbrains.kotlin.idea.util.withoutFunctionTypeParameterNames
 import org.jetbrains.kotlin.psi.KtAnnotationEntry
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtClass
+import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
@@ -115,9 +123,11 @@ import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.jetbrains.kotlin.psi.KtPsiUtil
+import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.KtStringTemplateEntryWithExpression
 import org.jetbrains.kotlin.psi.KtThisExpression
 import org.jetbrains.kotlin.psi.KtTreeVisitorVoid
+import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.getElementTextWithContext
 import org.jetbrains.kotlin.psi.psiUtil.getNonStrictParentOfType
 import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
@@ -127,9 +137,12 @@ import org.jetbrains.kotlin.psi.psiUtil.parameterIndex
 import org.jetbrains.kotlin.psi.psiUtil.quoteIfNeeded
 import org.jetbrains.kotlin.resolution.KtResolvableCall
 import org.jetbrains.kotlin.types.Variance
-import org.jetbrains.kotlin.utils.addIfNotNull
 import java.util.Collections
 
+private val NEW_PARAMETER_TYPE_RENDERER: KaRenderer = KaRenderer.withQualifiedDenotableSubtypes.copy {
+    withReflectionTypesAsFunctionTypes()
+    withoutFunctionTypeParameterNames()
+}
 
 open class KotlinFirIntroduceParameterHandler(private val helper: KotlinIntroduceParameterHelper<KtNamedDeclaration> = KotlinIntroduceParameterHelper.Default()) : RefactoringActionHandler {
 
@@ -218,7 +231,7 @@ open class KotlinFirIntroduceParameterHandler(private val helper: KotlinIntroduc
             val nameValidator = CollectingNameValidator(targetParent.getValueParameters().mapNotNull { it.name }, bodyValidator)
 
             if (physicalExpression is KtProperty && !isUnitTestMode()) {
-                suggestedNames.addIfNotNull(physicalExpression.name?.quoteIfNeeded())
+                ContainerUtil.addIfNotNull(suggestedNames, physicalExpression.name?.quoteIfNeeded())
             }
             suggestedNames.addAll(KotlinNameSuggester.suggestNamesByType(expressionType, targetParent, nameValidator, "p"))
             suggestedNames
@@ -255,7 +268,7 @@ open class KotlinFirIntroduceParameterHandler(private val helper: KotlinIntroduc
             } else if (expressionType.classId == KaStandardTypeClassIds.UNIT || expressionType.classId == KaStandardTypeClassIds.NOTHING) {
                 KotlinBundle.message(
                     "cannot.introduce.parameter.of.0.type",
-                    expressionType.render(KaTypeRendererForSource.WITH_SHORT_NAMES, position = Variance.INVARIANT),
+                    KaRenderer.withShortNames.renderToString(expressionType),
                 )
             } else null
 
@@ -264,6 +277,11 @@ open class KotlinFirIntroduceParameterHandler(private val helper: KotlinIntroduc
             }
             require(expressionType != null)
             suggestedNames = nameSuggester.invoke(useSiteSession, expressionType)
+
+            if (usesLocalDeclarationOfNestedFunction(physicalExpression, targetParent)) {
+                message = KotlinBundle.message("cannot.refactor.no.container")
+                return@analyzeInModalWindow null
+            }
 
             val parametersUsages = findInternalUsagesOfParametersAndReceiver(targetParent)
 
@@ -373,9 +391,9 @@ open class KotlinFirIntroduceParameterHandler(private val helper: KotlinIntroduc
     ) {
         val types = analyzeInModalWindow(physicalExpression, KotlinBundle.message("find.usages.prepare.dialog.progress")) {
             buildList {
-                add(replacementType.render(KaTypeRendererForSource.WITH_SHORT_NAMES, position = Variance.INVARIANT))
+                add(KaRenderer.withShortNames.renderToString(replacementType))
                 replacementType.allSupertypes(shouldApproximate = true).mapTo(this) {
-                    it.render(KaTypeRendererForSource.WITH_SHORT_NAMES, position = Variance.INVARIANT)
+                    KaRenderer.withShortNames.renderToString(it)
                 }
             }
         }
@@ -407,9 +425,7 @@ open class KotlinFirIntroduceParameterHandler(private val helper: KotlinIntroduc
             callableDescriptor = targetParent,
             newParameterName = suggestedNames.first().quoteIfNeeded(),
             newParameterTypeText = analyze(physicalExpression) {
-                replacementType.render(KaTypeRendererForSource.WITH_QUALIFIED_NAMES.with {
-                    functionalTypeRenderer = KaFunctionalTypeRenderer.AS_FUNCTIONAL_TYPE
-                }, position = Variance.IN_VARIANCE)
+                NEW_PARAMETER_TYPE_RENDERER.renderToString(replacementType)
             },
             argumentValue = argumentValue,
             withDefaultValue = false,
@@ -480,6 +496,21 @@ open class KotlinFirIntroduceParameterHandler(private val helper: KotlinIntroduc
 
     override fun invoke(project: Project, elements: Array<out PsiElement>, dataContext: DataContext?) {
         throw AssertionError("$INTRODUCE_PARAMETER can only be invoked from editor")
+    }
+}
+
+/**
+ * Whether [expression] uses a parameter or a local declaration in [targetParent] that is not one of [targetParent] itself: a call of
+ * [targetParent] has no such declaration in scope. For example, `o` in `class A(val a: Int) { fun f(o: A) = o.a + 1 }` and `t` in
+ * `class A(val a: Int) { init { val t = 1; use(t + a) } }` for the target `A`.
+ */
+internal fun usesLocalDeclarationOfNestedFunction(expression: KtExpression, targetParent: KtNamedDeclaration): Boolean {
+    return expression.collectDescendantsOfType<KtSimpleNameExpression>().any { name ->
+        val declaration = name.mainReference.resolve() as? KtDeclaration ?: return@any false
+        val isLocal = if (declaration is KtParameter) !declaration.hasValOrVar() else KtPsiUtil.isLocal(declaration)
+        val function = declaration.parentOfType<KtFunction>()
+        isLocal && (function == null || function != targetParent && function != (targetParent as? KtClass)?.primaryConstructor) &&
+                PsiTreeUtil.isAncestor(targetParent, declaration, true) && !PsiTreeUtil.isAncestor(expression, declaration, false)
     }
 }
 
@@ -621,11 +652,13 @@ open class KotlinFirIntroduceLambdaParameterHandler(
         fun calculateFunctionalType(
             oldDescriptor: ExtractableCodeDescriptor,
         ): String {
-            val receiverText = oldDescriptor.receiverParameter?.parameterType?.render(KaTypeRendererForSource.WITH_SHORT_NAMES, position = Variance.IN_VARIANCE)?.let { "$it." } ?: ""
-            val parameters =
-                oldDescriptor.parameters.joinToString(", ", "(", ")") { it.parameterType.render(KaTypeRendererForSource.WITH_SHORT_NAMES, position = Variance.IN_VARIANCE) }
+            val receiverText = KaRenderer.withShortDenotableSubtypes
+                .renderToStringIfPresent(oldDescriptor.receiverParameter?.parameterType)?.let { "$it." } ?: ""
 
-            val returnTypeText = oldDescriptor.returnType.render(KaTypeRendererForSource.WITH_SHORT_NAMES, position = Variance.OUT_VARIANCE)
+            val parameters = oldDescriptor.parameters
+                .joinToString(", ", "(", ")") { KaRenderer.withShortDenotableSubtypes.renderToString(it.parameterType) }
+
+            val returnTypeText = KaRenderer.withShortDenotableSupertypes.renderToString(oldDescriptor.returnType)
             return "$receiverText$parameters -> $returnTypeText"
         }
 
@@ -636,21 +669,27 @@ open class KotlinFirIntroduceLambdaParameterHandler(
             onFinish: (ExtractionResult) -> Unit
         ) {
             val lambdaExtractionDescriptor = descriptorWithConflicts.descriptor
-            if (!ExtractionTarget.FAKE_LAMBDALIKE_FUNCTION.isAvailable(lambdaExtractionDescriptor)) {
-                showErrorHint(
-                    project,
-                    editor,
-                    KotlinBundle.message("error.text.can.t.introduce.lambda.parameter.for.this.expression"),
-                    INTRODUCE_LAMBDA_PARAMETER
-                )
-                return
-            }
+            // The engine disposes the extraction data only in onFinish, which the dialog does not call: its marks would stay on the PSI.
+            try {
+                if (!ExtractionTarget.FAKE_LAMBDALIKE_FUNCTION.isAvailable(lambdaExtractionDescriptor)) {
+                    showErrorHint(
+                        project,
+                        editor,
+                        KotlinBundle.message("error.text.can.t.introduce.lambda.parameter.for.this.expression"),
+                        INTRODUCE_LAMBDA_PARAMETER
+                    )
+                    return
+                }
 
-            val dialog = createDialog(project, editor, lambdaExtractionDescriptor)
-            if (isUnitTestMode()) {
-                dialog.performRefactoring()
-            } else {
-                dialog.showAndGet()
+                val dialog = createDialog(project, editor, lambdaExtractionDescriptor)
+                if (isUnitTestMode()) {
+                    dialog.performRefactoring()
+                } else {
+                    dialog.showAndGet()
+                }
+            }
+            finally {
+                lambdaExtractionDescriptor.extractionData.dispose()
             }
         }
     }

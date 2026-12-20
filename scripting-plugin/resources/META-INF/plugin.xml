@@ -12,6 +12,7 @@
   <!-- The Kotlin plugin ships the same jsr223 engine and the same public intellij.kotlin.buildToolsRuntime module.
        The two plugins must never load together, so this plugin gives way to the Kotlin plugin. -->
   <incompatible-with>org.jetbrains.kotlin</incompatible-with>
+  <incompatible-with>org.jetbrains.kotlin.basic</incompatible-with>
 
   <!-- kotlin.jsr223 is included in kotlin plugin as well. To avoid conflicts, it's private and is not included in the common namespace -->
   <content>
@@ -20,11 +21,20 @@
     <!-- several plugins include this wrapper. To avoid conflicts, it's private and is not included in the common namespace -->
     <module name="intellij.libraries.kotlinc.kotlin.script.runtime" loading="embedded"/>
     <module name="intellij.libraries.kotlinc.kotlin.scripting.common" loading="embedded"/>
+    <module name="intellij.libraries.kotlinc.kotlin.scripting.compiler.impl" loading="embedded"/>
     <module name="intellij.libraries.kotlinc.kotlin.scripting.jvm" loading="embedded"/>
   </content>
 
   <content namespace="jetbrains">
     <module name="intellij.kotlin.buildToolsRuntime" loading="embedded"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.syntax.surface" loading="embedded"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.syntax.implementation" loading="embedded"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.platform.interface" loading="embedded"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.implementation.cli.options" loading="embedded"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.implementation.light.classes" loading="embedded"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.implementation" loading="embedded"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.scripting.support" loading="embedded"/>
+    <module name="intellij.libraries.kotlinc.scripting.compiler.plugin" loading="embedded"/>
     <!-- intellij.kotlin.buildToolsRuntime needs this wrapper on the BTA toolchain classpath. The Kotlin plugin
          declares the same public module. Only one of the two plugins can load, so the two copies never collide. -->
     <module name="intellij.libraries.kotlin.tooling.core" loading="embedded"/>

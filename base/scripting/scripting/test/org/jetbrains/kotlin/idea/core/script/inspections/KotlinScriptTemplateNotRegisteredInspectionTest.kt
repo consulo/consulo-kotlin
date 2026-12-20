@@ -3,34 +3,44 @@ package org.jetbrains.kotlin.idea.core.script.inspections
 
 import com.intellij.codeInsight.intention.IntentionAction
 import com.intellij.lang.annotation.HighlightSeverity
-import com.intellij.testFramework.LightProjectDescriptor
+import com.intellij.testFramework.fixtures.lightJavaCodeInsightFixture
+import com.intellij.testFramework.fixtures.lightJavaProjectFixture
+import com.intellij.testFramework.junit5.TestApplication
+import com.intellij.testFramework.runInEdtAndWait
+import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.kotlin.idea.KotlinFileType
 import org.jetbrains.kotlin.idea.artifacts.TestKotlinArtifacts
-import org.jetbrains.kotlin.idea.base.test.NewLightKotlinCodeInsightFixtureTestCase
 import org.jetbrains.kotlin.idea.core.script.settings.KotlinScriptingSettings
 import org.jetbrains.kotlin.idea.core.script.settings.parsedClassNames
 import org.jetbrains.kotlin.idea.test.KotlinWithJdkAndRuntimeLightProjectDescriptor
-import org.junit.internal.runners.JUnit38ClassRunner
-import org.junit.runner.RunWith
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-@RunWith(JUnit38ClassRunner::class)
-class KotlinScriptTemplateNotRegisteredInspectionTest : NewLightKotlinCodeInsightFixtureTestCase() {
+@TestApplication
+class KotlinScriptTemplateNotRegisteredInspectionTest {
+    companion object {
+        private val projectFixture = lightJavaProjectFixture(
+            KotlinWithJdkAndRuntimeLightProjectDescriptor(
+                listOf(TestKotlinArtifacts.kotlinStdlib, TestKotlinArtifacts.kotlinScriptingCommon),
+                emptyList(),
+            )
+        )
+    }
 
-    override fun getTestDataPath(): String = ""
+    private val myFixture by lightJavaCodeInsightFixture(projectFixture)
 
-    override fun getProjectDescriptor(): LightProjectDescriptor = KotlinWithJdkAndRuntimeLightProjectDescriptor(
-        listOf(TestKotlinArtifacts.kotlinStdlib, TestKotlinArtifacts.kotlinScriptingCommon),
-        emptyList(),
-    )
+    private val project get() = myFixture.project
 
-    override fun setUp() {
-        super.setUp()
+    @BeforeEach
+    fun setUp() {
         KotlinScriptingSettings.getInstance(project).update {
             KotlinScriptingSettings.State()
         }
         myFixture.enableInspections(KotlinScriptTemplateNotRegisteredInspection())
     }
 
+    @Test
     fun testNoHighlightOnClassWithoutAnnotation() {
         myFixture.configureByText(
             KotlinFileType.INSTANCE, """
@@ -38,9 +48,10 @@ class KotlinScriptTemplateNotRegisteredInspectionTest : NewLightKotlinCodeInsigh
                 class PlainClass
             """.trimIndent()
         )
-        assertEmpty(myFixture.doHighlighting(HighlightSeverity.WARNING))
+        assertThat(myFixture.doHighlighting(HighlightSeverity.WARNING)).isEmpty()
     }
 
+    @Test
     fun testHighlightsBothIssuesAndOffersBothFixes() {
         myFixture.configureByText(
             KotlinFileType.INSTANCE, """
@@ -52,9 +63,10 @@ class KotlinScriptTemplateNotRegisteredInspectionTest : NewLightKotlinCodeInsigh
         )
         myFixture.checkHighlighting(true, false, false, false)
         val fixNames = inspectionFixNames()
-        assertContainsElements(fixNames, "Register in Kotlin Scripting settings", "Create marker file")
+        assertThat(fixNames).contains("Register in Kotlin Scripting settings", "Create marker file")
     }
 
+    @Test
     fun testOnlyMarkerFixOfferedWhenAlreadyRegistered() {
         KotlinScriptingSettings.getInstance(project).update {
             it.copy(explicitTemplateClassNames = "com.example.MyScript")
@@ -69,10 +81,11 @@ class KotlinScriptTemplateNotRegisteredInspectionTest : NewLightKotlinCodeInsigh
         )
         myFixture.checkHighlighting(true, false, false, false)
         val fixNames = inspectionFixNames()
-        assertContainsElements(fixNames, "Create marker file")
-        assertDoesntContain(fixNames, "Register in Kotlin Scripting settings")
+        assertThat(fixNames).contains("Create marker file")
+        assertThat(fixNames).doesNotContain("Register in Kotlin Scripting settings")
     }
 
+    @Test
     fun testRegisterQuickFixPopulatesSettings() {
         myFixture.configureByText(
             KotlinFileType.INSTANCE, """
@@ -83,15 +96,16 @@ class KotlinScriptTemplateNotRegisteredInspectionTest : NewLightKotlinCodeInsigh
             """.trimIndent()
         )
         val fix = myFixture.findSingleIntention("Register in Kotlin Scripting settings")
-        myFixture.launchAction(fix)
+        runInEdtAndWait { myFixture.launchAction(fix) }
 
         val state = KotlinScriptingSettings.getInstance(project).state
         assertTrue(
-            "Settings explicit FQN list should contain com.example.MyScript after the fix; actual=${state.parsedClassNames}",
-            "com.example.MyScript" in state.parsedClassNames
+            "com.example.MyScript" in state.parsedClassNames,
+            "Settings explicit FQN list should contain com.example.MyScript after the fix; actual=${state.parsedClassNames}"
         )
     }
 
+    @Test
     fun testHighlightsObjectAndOffersBothFixes() {
         myFixture.configureByText(
             KotlinFileType.INSTANCE, """
@@ -103,9 +117,10 @@ class KotlinScriptTemplateNotRegisteredInspectionTest : NewLightKotlinCodeInsigh
         )
         myFixture.checkHighlighting(true, false, false, false)
         val fixNames = inspectionFixNames()
-        assertContainsElements(fixNames, "Register in Kotlin Scripting settings", "Create marker file")
+        assertThat(fixNames).contains("Register in Kotlin Scripting settings", "Create marker file")
     }
 
+    @Test
     fun testNoHighlightOnObjectWithoutAnnotation() {
         myFixture.configureByText(
             KotlinFileType.INSTANCE, """
@@ -113,7 +128,7 @@ class KotlinScriptTemplateNotRegisteredInspectionTest : NewLightKotlinCodeInsigh
                 object PlainObject
             """.trimIndent()
         )
-        assertEmpty(myFixture.doHighlighting(HighlightSeverity.WARNING))
+        assertThat(myFixture.doHighlighting(HighlightSeverity.WARNING)).isEmpty()
     }
 
     private fun inspectionFixNames(): List<String> =

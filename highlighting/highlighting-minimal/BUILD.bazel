@@ -1,3 +1,4 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
 load("//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
@@ -41,11 +42,13 @@ jvm_library(
         ["resource/**/*"],
     ),
     visibility = ["//visibility:public"],
+    runtime_deps = ["//java/basic-plugin"],
     deps = [
         # do not sort,
         "//platform/analysis-api:analysis",
         "//platform/core-api:core",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-implementation:libraries-kotlinc-kotlin-analysis-api-syntax-implementation",
         "//platform/editor-ui-api:editor-ui",
         "//platform/analysis-impl",
         "//platform/core-ui",
@@ -61,11 +64,9 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.highlighting.minimal` end
 
 ### auto-generated section `iml intellij.kotlin.highlighting.minimal` start
-exports_files(
-    [
-        "intellij.kotlin.highlighting.minimal.iml",
-        "resource/intellij.kotlin.highlighting.minimal.xml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.highlighting.minimal",
+    descriptors = ["resource/intellij.kotlin.highlighting.minimal.xml"],
+    target = "kotlin-highlighting-minimal",
 )
 ### auto-generated section `iml intellij.kotlin.highlighting.minimal` end

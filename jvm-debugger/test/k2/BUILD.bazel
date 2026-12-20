@@ -1,3 +1,4 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@community//plugins/kotlin:kotlin_test_dependencies.bzl", "all_test_dep_targets")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
@@ -11,11 +12,10 @@ jps_test(
     ] + all_test_dep_targets,
     sandbox = True,
     tags = [
-        "kotlin-jvm-debugger-tests",
+        "kotlin-debugger-tests",
     ],
     runtime_deps = [
         ":kotlin-jvm-debugger-test_test_lib",
-        "//:main",
     ],
 )
 
@@ -82,10 +82,11 @@ jvm_library(
         "//libraries/guava",
         "//platform/testFramework",
         "//java/debugger/jb-jdi:java-debugger-libraries-jb-jdi",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
         "//java/testFramework",
-        "@lib//:kotlinc-kotlin-compiler-cli",
-        "//libraries/kotlinc/kotlin-compiler-ir:libraries-kotlinc-kotlin-compiler-ir",
+        "//platform/testFramework/junit5",
+        "//libraries/junit6",
         "@lib//:kotlinc-kotlin-compiler-tests",
         "//plugins/kotlin/base/util",
         "//plugins/kotlin/base/psi",
@@ -93,8 +94,8 @@ jvm_library(
         "//plugins/kotlin/base/plugin",
         "//plugins/kotlin/base/testFramework",
         "//plugins/kotlin/frontend-independent",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/tests-common:common-testFramework",
+        "//plugins/kotlin/test-framework",
         "//plugins/kotlin/jvm-debugger/base/util",
         "//plugins/kotlin/jvm-debugger/core",
         "//plugins/kotlin/jvm-debugger/coroutines",
@@ -116,19 +117,19 @@ jvm_library(
         "//plugins/kotlin/base/scripting/scripting",
         "//java/debugger/shared",
         "//java/debugger/backend",
-        "//plugins/kotlin/jvm-debugger/testFramework:testFramework_test_lib",
-        "//plugins/kotlin/jvm-debugger/test/k2/testFramework:testFramework_test_lib",
-        "//libraries/junit4",
+        "//plugins/kotlin/jvm-debugger/testFramework",
+        "//plugins/kotlin/jvm-debugger/test/k2/testFramework",
         "//platform/scratch/plugin",
+        "//java/java-psi-api:psi",
+        "//platform/core-impl",
     ],
 )
 ### auto-generated section `build intellij.kotlin.jvm.debugger.test` end
 
 ### auto-generated section `iml intellij.kotlin.jvm.debugger.test` start
-exports_files(
-    [
-        "intellij.kotlin.jvm.debugger.test.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.jvm.debugger.test",
+    resources = False,
+    target = "kotlin-jvm-debugger-test_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.jvm.debugger.test` end

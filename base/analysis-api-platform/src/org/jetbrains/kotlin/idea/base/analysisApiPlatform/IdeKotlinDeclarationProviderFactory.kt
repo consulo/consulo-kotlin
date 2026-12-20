@@ -10,6 +10,8 @@ import com.intellij.psi.PsiManager
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.stubs.StubIndex
 import com.intellij.psi.stubs.StubIndexKey
+import org.jetbrains.annotations.ApiStatus
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.platform.declarations.*
 import org.jetbrains.kotlin.analysis.api.platform.mergeSpecificProviders
 import org.jetbrains.kotlin.analysis.api.platform.projectStructure.KaGlobalSearchScopeMerger
@@ -63,6 +65,9 @@ private class IdeKotlinDeclarationProvider(
 ) : KotlinDeclarationProvider {
     private val stubIndex: StubIndex = StubIndex.getInstance()
     private val psiManager = PsiManager.getInstance(project)
+
+    private val mayHaveDeclarationService: KotlinMayHaveDeclarationService? =
+        KotlinMayHaveDeclarationService.getInstanceOrNull(project)?.takeIf { it.isEnabled }
 
     private val restrictedAnalysisService by lazy(LazyThreadSafetyMode.PUBLICATION) {
         KotlinRestrictedAnalysisService.getInstance(project)
@@ -135,9 +140,17 @@ private class IdeKotlinDeclarationProvider(
         getNamesInPackage(KotlinTopLevelCallableByPackageShortNameIndex.NAME, packageFqName, scope)
     }
 
+    @KaExperimentalApi
+    override val mayHaveTopLevelCallable: ((packageFqName: FqName, name: Name) -> Boolean)? =
+        mayHaveDeclarationService?.let { service -> { packageFqName, name -> service.mayHaveTopLevelKotlinCallableDeclaration(packageFqName, name, scope) } }
+
     override fun getTopLevelKotlinClassLikeDeclarationNamesInPackage(packageFqName: FqName): Set<Name> = withRestrictedDataAccess {
         getNamesInPackage(KotlinTopLevelClassLikeDeclarationByPackageShortNameIndex.NAME, packageFqName, scope)
     }
+
+    @KaExperimentalApi
+    override val mayHaveTopLevelKotlinClassLikeDeclaration: ((classId: ClassId) -> Boolean)? =
+        mayHaveDeclarationService?.let { service -> { classId -> service.mayHaveTopLevelKotlinClassLikeDeclaration(classId, scope) } }
 
     override fun findFilesForFacadeByPackage(packageFqName: FqName): Collection<KtFile> = withRestrictedDataAccess {
         KotlinFileFacadeClassByPackageIndex[packageFqName.asString(), project, scope]
@@ -167,6 +180,11 @@ private class IdeKotlinDeclarationProvider(
         KotlinTopLevelPropertyFqnNameIndex[callableId.asTopLevelStringForIndexes(), project, scope]
     }
 
+    override fun getTopLevelDestructuringDeclarationEntries(callableId: CallableId): Collection<KtDestructuringDeclarationEntry> =
+        withRestrictedDataAccess {
+            KotlinTopLevelDestructuringDeclarationEntryFqNameIndex[callableId.asTopLevelStringForIndexes(), project, scope]
+        }
+
     override fun getTopLevelFunctions(callableId: CallableId): Collection<KtNamedFunction> = withRestrictedDataAccess {
         KotlinTopLevelFunctionFqnNameIndex[callableId.asTopLevelStringForIndexes(), project, scope]
     }
@@ -175,16 +193,42 @@ private class IdeKotlinDeclarationProvider(
         val callableIdString = callableId.asTopLevelStringForIndexes()
 
         buildSet {
-            stubIndex.getContainingFilesIterator(KotlinTopLevelPropertyFqnNameIndex.indexKey, callableIdString, project, scope)
-                .forEach { file ->
-                    //check canceled is done inside findFile
-                    (psiManager.findFile(file) as? KtFile)?.let { add(it) }
-                }
-            stubIndex.getContainingFilesIterator(KotlinTopLevelFunctionFqnNameIndex.indexKey, callableIdString, project, scope)
-                .forEach { file ->
-                    //check canceled is done inside findFile
-                    (psiManager.findFile(file) as? KtFile)?.let { add(it) }
-                }
+            collectContainingFilesTo(this, KotlinTopLevelPropertyFqnNameIndex.indexKey, callableIdString)
+            collectContainingFilesTo(this, KotlinTopLevelFunctionFqnNameIndex.indexKey, callableIdString)
+            collectContainingFilesTo(this, KotlinTopLevelDestructuringDeclarationEntryFqNameIndex.indexKey, callableIdString)
+        }
+    }
+
+    override fun getTopLevelFunctionFiles(callableId: CallableId): Collection<KtFile> = withRestrictedDataAccess {
+        buildSet {
+            collectContainingFilesTo(this, KotlinTopLevelFunctionFqnNameIndex.indexKey, callableId.asTopLevelStringForIndexes())
+        }
+    }
+
+    override fun getTopLevelPropertyFiles(callableId: CallableId): Collection<KtFile> = withRestrictedDataAccess {
+        buildSet {
+            collectContainingFilesTo(this, KotlinTopLevelPropertyFqnNameIndex.indexKey, callableId.asTopLevelStringForIndexes())
+        }
+    }
+
+    override fun getTopLevelDestructuringDeclarationEntryFiles(callableId: CallableId): Collection<KtFile> = withRestrictedDataAccess {
+        buildSet {
+            collectContainingFilesTo(
+                this,
+                KotlinTopLevelDestructuringDeclarationEntryFqNameIndex.indexKey,
+                callableId.asTopLevelStringForIndexes(),
+            )
+        }
+    }
+
+    private fun collectContainingFilesTo(
+        destination: MutableSet<KtFile>,
+        indexKey: StubIndexKey<String, out KtCallableDeclaration>,
+        callableIdString: String,
+    ) {
+        stubIndex.getContainingFilesIterator(indexKey, callableIdString, project, scope).forEach { file ->
+            //check canceled is done inside findFile
+            (psiManager.findFile(file) as? KtFile)?.let(destination::add)
         }
     }
 
@@ -193,19 +237,21 @@ private class IdeKotlinDeclarationProvider(
 
     companion object {
         private val log = Logger.getInstance(IdeKotlinDeclarationProvider::class.java)
-
-        private fun CallableId.asTopLevelStringForIndexes(): String {
-            require(this.classId == null) {
-                "Expecting top-level callable, but was $this"
-            }
-
-            if (packageName.isRoot) return callableName.asString()
-            return "${packageName.asString()}.${callableName.asString()}"
-        }
-
-        private fun ClassId.asStringForIndexes(): String {
-            if (packageFqName.isRoot) return relativeClassName.asString()
-            return "${packageFqName.asString()}.${relativeClassName.asString()}"
-        }
     }
+}
+
+@ApiStatus.Internal
+fun CallableId.asTopLevelStringForIndexes(): String {
+    require(this.classId == null) {
+        "Expecting top-level callable, but was $this"
+    }
+
+    if (packageName.isRoot) return callableName.asString()
+    return "${packageName.asString()}.${callableName.asString()}"
+}
+
+@ApiStatus.Internal
+fun ClassId.asStringForIndexes(): String {
+    if (packageFqName.isRoot) return relativeClassName.asString()
+    return "${packageFqName.asString()}.${relativeClassName.asString()}"
 }

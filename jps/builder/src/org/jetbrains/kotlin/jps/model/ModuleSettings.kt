@@ -48,7 +48,7 @@ private fun JpsModule.findDependencies(moduleNames: List<String>?): List<JpsModu
     val result = mutableSetOf<JpsModule>()
 
     JpsJavaExtensionService.dependencies(this)
-        .processModules {
+        .forEachModule {
             if (it.name in moduleNames) {
                 // Note, production sources should be added for both production and tests targets
                 result.add(it)
@@ -80,38 +80,50 @@ val JpsModule.kotlinCompilerSettings: CompilerSettings
         return facetSettings.compilerSettings ?: defaultSettings
     }
 
+/**
+ * The effective compiler arguments of the module: the facet settings with the additional command line parameters
+ * parsed into them, or the project settings. Everything that depends on the values the build runs with, such as the
+ * rebuild fingerprint and the module name, reads these.
+ */
 val JpsModule.kotlinCompilerArguments
-    get() = getCompilerArguments<CommonCompilerArguments>()
+    get() = getCompilerArguments<CommonCompilerArguments>(parseAdditionalParameters = true)
 
 val JpsModule.k2JvmCompilerArguments
-    get() = getCompilerArguments<K2JVMCompilerArguments>()
+    get() = getCompilerArguments<K2JVMCompilerArguments>(parseAdditionalParameters = true)
 
-private inline fun <reified T : CommonCompilerArguments> JpsModule.getCompilerArguments(): T {
+/**
+ * The compiler arguments of the settings fields, without the additional command line parameters, or the project
+ * settings. A compilation serializes them onto its command line and appends the additional parameters once: a
+ * parameter parsed into these arguments would reach the compiler a second time behind its parsed copy, which hides
+ * the value of the field it overrode (KTIJ-40969).
+ */
+val JpsModule.kotlinCompilerArgumentsForCommandLine
+    get() = getCompilerArguments<CommonCompilerArguments>(parseAdditionalParameters = false)
+
+val JpsModule.k2JvmCompilerArgumentsForCommandLine
+    get() = getCompilerArguments<K2JVMCompilerArguments>(parseAdditionalParameters = false)
+
+private inline fun <reified T : CommonCompilerArguments> JpsModule.getCompilerArguments(parseAdditionalParameters: Boolean): T {
     val projectSettings = project.kotlinCompilerSettingsContainer[T::class.java]
     val projectSettingsCopy = projectSettings.copyOf()
 
     val facetSettings = kotlinFacet?.settings ?: return projectSettingsCopy
     if (facetSettings.useProjectSettings) return projectSettingsCopy
-    facetSettings.updateMergedArguments()
-    return facetSettings.mergedCompilerArguments as? T ?: projectSettingsCopy
+    if (parseAdditionalParameters) {
+        facetSettings.updateMergedArguments()
+        return facetSettings.mergedCompilerArguments as? T ?: projectSettingsCopy
+    }
+    // The build owns the classpath, as `updateMergedArguments` does for the effective arguments
+    return facetSettings.compilerArguments?.copyOf()?.apply {
+        if (this is K2JVMCompilerArguments) classpath = ""
+    } as? T ?: projectSettingsCopy
 }
 
-class JpsKotlinFacetModuleExtension(settings: KotlinFacetSettings) : JpsElementBase<JpsKotlinFacetModuleExtension>() {
-    var settings = settings
-        private set
-
+class JpsKotlinFacetModuleExtension(val settings: KotlinFacetSettings) : JpsElementBase<JpsKotlinFacetModuleExtension>() {
     companion object {
         val KIND = JpsElementChildRoleBase.create<JpsKotlinFacetModuleExtension>("kotlin facet extension")
         // These must be changed in sync with KotlinFacetType.TYPE_ID and KotlinFacetType.NAME
         val FACET_TYPE_ID = "kotlin-language"
         val FACET_NAME = "Kotlin"
-    }
-
-    @Deprecated("Deprecated by IJ platform, don't use it")
-    override fun createCopy() = JpsKotlinFacetModuleExtension(settings)
-
-    @Deprecated("Deprecated by IJ platform, don't use it")
-    override fun applyChanges(modified: JpsKotlinFacetModuleExtension) {
-        this.settings = modified.settings
     }
 }

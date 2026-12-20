@@ -25,6 +25,7 @@ import org.jetbrains.kotlin.psi.psiUtil.KtPsiUtilKt;
 import org.jetbrains.kotlin.psi.stubs.KotlinAnnotationEntryStub;
 import org.jetbrains.kotlin.psi.stubs.KotlinClassOrObjectStub;
 import org.jetbrains.kotlin.psi.stubs.KotlinClassStub;
+import org.jetbrains.kotlin.psi.stubs.KotlinDestructuringDeclarationEntryStub;
 import org.jetbrains.kotlin.psi.stubs.KotlinFileStub;
 import org.jetbrains.kotlin.psi.stubs.KotlinFileStubKind;
 import org.jetbrains.kotlin.psi.stubs.KotlinFunctionStub;
@@ -66,7 +67,7 @@ public class IdeStubIndexService extends StubIndexService {
 
     @Override
     public void indexClass(@NotNull KotlinClassStub stub, @NotNull IndexSink sink) {
-        processNames(sink, stub.getName(), stub.getFqName());
+        processNames(sink, stub);
 
         if (stub.isInterface()) {
             sink.occurrence(KotlinClassShortNameIndex.Helper.getIndexKey(), JvmAbi.DEFAULT_IMPLS_CLASS_NAME);
@@ -109,7 +110,7 @@ public class IdeStubIndexService extends StubIndexService {
     @Override
     public void indexObject(@NotNull KotlinObjectStub stub, @NotNull IndexSink sink) {
         String shortName = stub.getName();
-        processNames(sink, shortName, stub.getFqName());
+        processNames(sink, stub);
 
         indexSuperNames(stub, sink);
 
@@ -122,15 +123,20 @@ public class IdeStubIndexService extends StubIndexService {
 
     private static void processNames(
             @NotNull IndexSink sink,
-            String shortName,
-            FqName fqName
+            @NotNull KotlinClassOrObjectStub<? extends KtClassOrObject> stub
     ) {
+        String shortName = stub.getName();
         if (shortName != null) {
             sink.occurrence(KotlinClassShortNameIndex.Helper.getIndexKey(), shortName);
         }
 
+        FqName fqName = stub.getFqName();
         if (fqName != null) {
             sink.occurrence(KotlinFullClassNameIndex.Helper.getIndexKey(), fqName.asString());
+
+            if (stub.isTopLevel()) {
+                sink.occurrence(KotlinTopLevelClassLikeDeclarationFqNameIndex.Helper.getIndexKey(), fqName.asString());
+            }
         }
     }
 
@@ -205,6 +211,7 @@ public class IdeStubIndexService extends StubIndexService {
                 }
 
                 sink.occurrence(KotlinTopLevelFunctionFqnNameIndex.Helper.getIndexKey(), fqName.asString());
+                sink.occurrence(KotlinTopLevelCallableDeclarationFqNameIndex.Helper.getIndexKey(), fqName.asString());
                 IndexUtilsKt.indexTopLevelExtension(stub, sink);
             }
         }
@@ -223,6 +230,10 @@ public class IdeStubIndexService extends StubIndexService {
         FqName fqName = stub.getFqName();
         if (fqName != null) {
             sink.occurrence(KotlinFullTypeAliasNameIndex.Helper.getIndexKey(), fqName.asString());
+
+            if (stub.isTopLevel()) {
+                sink.occurrence(KotlinTopLevelClassLikeDeclarationFqNameIndex.Helper.getIndexKey(), fqName.asString());
+            }
         }
     }
 
@@ -249,9 +260,22 @@ public class IdeStubIndexService extends StubIndexService {
                 }
 
                 sink.occurrence(KotlinTopLevelPropertyFqnNameIndex.Helper.getIndexKey(), fqName.asString());
+                sink.occurrence(KotlinTopLevelCallableDeclarationFqNameIndex.Helper.getIndexKey(), fqName.asString());
                 IndexUtilsKt.indexTopLevelExtension(stub, sink);
             }
         }
+    }
+
+    @Override
+    public void indexDestructuringDeclarationEntry(@NotNull KotlinDestructuringDeclarationEntryStub stub, @NotNull IndexSink sink) {
+        // Only entries of destructuring declarations declared directly in a file are top-level callables
+        StubElement<?> destructuringDeclarationStub = stub.getParentStub();
+        if (destructuringDeclarationStub == null || !(destructuringDeclarationStub.getParentStub() instanceof KotlinFileStub)) return;
+
+        FqName fqName = stub.getFqName();
+        if (fqName == null) return;
+
+        sink.occurrence(KotlinTopLevelDestructuringDeclarationEntryFqNameIndex.Helper.getIndexKey(), fqName.asString());
     }
 
     @Override

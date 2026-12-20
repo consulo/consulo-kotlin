@@ -1,5 +1,25 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
+load("@community//plugins/kotlin:kotlin_test_dependencies.bzl", "all_test_dep_targets")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+filegroup(
+    name = "testData",
+    srcs = glob(["testData/**"]),
+    visibility = ["//visibility:public"],
+)
+
+jps_test(
+    name = "tests_test",
+    data = [
+        "@community//plugins/kotlin/base/indices/tests:testData",
+        "@community//plugins/kotlin/idea/tests:testData",
+    ] + all_test_dep_targets,
+    tags = ["kotlin-tests"],
+    runtime_deps = [":tests_test_lib"],
+)
+
+### skip generation section `test intellij.kotlin.base.indices.tests`
 
 ### auto-generated section `build intellij.kotlin.base.indices.tests` start
 jvm_library(
@@ -36,7 +56,7 @@ jvm_library(
         "//platform/core-ui",
         "//platform/indexing-api:indexing",
         "//platform/projectModel-api:projectModel",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/test-framework",
         "//platform/testFramework",
         "//platform/ide-core",
         "//plugins/kotlin/base/testFramework",
@@ -44,24 +64,18 @@ jvm_library(
         "//java/testFramework",
         "//plugins/kotlin/base/indices",
         "//plugins/kotlin/base/plugin",
-        "//libraries/junit4",
+        "//libraries/junit6",
+        "//platform/testFramework/junit5",
+        "//libraries/kotlinx/coroutines/core",
         "//platform/scratch/plugin",
     ],
 )
 ### auto-generated section `build intellij.kotlin.base.indices.tests` end
 
 ### auto-generated section `iml intellij.kotlin.base.indices.tests` start
-exports_files(
-    [
-        "intellij.kotlin.base.indices.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.base.indices.tests",
+    resources = False,
+    target = "tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.base.indices.tests` end
-
-### auto-generated section `test intellij.kotlin.base.indices.tests` start
-jps_test(
-    name = "tests_test",
-    runtime_deps = [":tests_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.base.indices.tests` end

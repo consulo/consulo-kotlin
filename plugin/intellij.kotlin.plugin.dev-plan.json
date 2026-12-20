@@ -1,20 +1,7 @@
 {
-    "version": 2,
     "plugin": "intellij.kotlin.plugin",
     "variant": "",
     "assets": [
-        {
-            "module": "intellij.kotlin.highlighting.minimal"
-        },
-        {
-            "module": "intellij.kotlin.formatter.minimal"
-        },
-        {
-            "module": "intellij.kotlin.base.codeInsight.minimal"
-        },
-        {
-            "module": "intellij.kotlin.base.resources"
-        },
         {
             "module": "intellij.kotlin.formatter"
         },
@@ -91,6 +78,9 @@
         },
         {
             "module": "intellij.kotlin.runConfigurations.junit"
+        },
+        {
+            "module": "intellij.kotlin.runConfigurations.junit.frameworks"
         },
         {
             "module": "intellij.kotlin.runConfigurations.testng"
@@ -402,19 +392,7 @@
             "module": "intellij.kotlin.base.platforms"
         },
         {
-            "destination": "lib/intellij.kotlin.jps.util.runtime.jar",
-            "recipe": {
-                "sources": [
-                    {
-                        "input": "intellij.kotlin.jps.util.runtime",
-                        "kind": "module",
-                        "filter": "module-v1"
-                    }
-                ],
-                "writer": {
-                    "mergeEntities": true
-                }
-            }
+            "module": "intellij.kotlin.jps.util.runtime"
         },
         {
             "module": "intellij.kotlin.builder.jps"
@@ -433,6 +411,9 @@
         },
         {
             "module": "intellij.kotlin.base.projectStructure"
+        },
+        {
+            "module": "intellij.kotlin.base.facetModel"
         },
         {
             "module": "intellij.kotlin.base.facet"
@@ -493,6 +474,26 @@
             }
         },
         {
+            "destination": "lib/modules/intellij.libraries.kotlin.import.models.jar",
+            "recipe": {
+                "sources": [
+                    {
+                        "input": "intellij.libraries.kotlin.import.models",
+                        "kind": "module",
+                        "filter": "module-v1"
+                    },
+                    {
+                        "input": "@lib//:libraries-kotlin-import-models-kotlin-import-models",
+                        "kind": "library",
+                        "filter": "library-v1"
+                    }
+                ],
+                "writer": {
+                    "mergeEntities": true
+                }
+            }
+        },
+        {
             "destination": "lib/modules/intellij.libraries.kotlin.gradle.plugin.idea.browser.debug.jar",
             "recipe": {
                 "sources": [
@@ -516,16 +517,16 @@
             "module": "intellij.kotlin.codeInsight.vcs"
         },
         {
-            "destination": "lib/modules/intellij.libraries.kotlinc.analysis.api.jar",
+            "destination": "lib/modules/intellij.libraries.kotlinc.kotlin.analysis.api.surface.jar",
             "recipe": {
                 "sources": [
                     {
-                        "input": "intellij.libraries.kotlinc.analysis.api",
+                        "input": "intellij.libraries.kotlinc.kotlin.analysis.api.surface",
                         "kind": "module",
                         "filter": "module-v1"
                     },
                     {
-                        "input": "@lib//:libraries-kotlinc-analysis-api-kotlinc-analysis-api",
+                        "input": "@lib//:libraries-kotlinc-kotlin-analysis-api-surface-kotlinc-kotlin-analysis-api-surface",
                         "kind": "library",
                         "filter": "library-v1"
                     }
@@ -536,16 +537,16 @@
             }
         },
         {
-            "destination": "lib/modules/intellij.libraries.kotlinc.analysis.api.k2.jar",
+            "destination": "lib/modules/intellij.libraries.kotlinc.kotlin.analysis.api.implementation.jar",
             "recipe": {
                 "sources": [
                     {
-                        "input": "intellij.libraries.kotlinc.analysis.api.k2",
+                        "input": "intellij.libraries.kotlinc.kotlin.analysis.api.implementation",
                         "kind": "module",
                         "filter": "module-v1"
                     },
                     {
-                        "input": "@lib//:libraries-kotlinc-analysis-api-k2-kotlinc-analysis-api-k2",
+                        "input": "@lib//:libraries-kotlinc-kotlin-analysis-api-implementation-kotlinc-kotlin-analysis-api-implementation",
                         "kind": "library",
                         "filter": "library-v1"
                     }
@@ -556,16 +557,16 @@
             }
         },
         {
-            "destination": "lib/modules/intellij.libraries.kotlinc.analysis.api.platform.interface.jar",
+            "destination": "lib/modules/intellij.libraries.kotlinc.kotlin.analysis.api.implementation.cli.options.jar",
             "recipe": {
                 "sources": [
                     {
-                        "input": "intellij.libraries.kotlinc.analysis.api.platform.interface",
+                        "input": "intellij.libraries.kotlinc.kotlin.analysis.api.implementation.cli.options",
                         "kind": "module",
                         "filter": "module-v1"
                     },
                     {
-                        "input": "@lib//:libraries-kotlinc-analysis-api-platform-interface-kotlinc-analysis-api-platform-interface",
+                        "input": "@lib//:libraries-kotlinc-kotlin-analysis-api-implementation-cli-options-kotlinc-kotlin-analysis-api-implementation-cli-options",
                         "kind": "library",
                         "filter": "library-v1"
                     }
@@ -576,16 +577,16 @@
             }
         },
         {
-            "destination": "lib/intellij.libraries.kotlinc.kotlin.compiler.common.jar",
+            "destination": "lib/modules/intellij.libraries.kotlinc.kotlin.analysis.api.implementation.light.classes.jar",
             "recipe": {
                 "sources": [
                     {
-                        "input": "intellij.libraries.kotlinc.kotlin.compiler.common",
+                        "input": "intellij.libraries.kotlinc.kotlin.analysis.api.implementation.light.classes",
                         "kind": "module",
                         "filter": "module-v1"
                     },
                     {
-                        "input": "@lib//:libraries-kotlinc-kotlin-compiler-common-kotlinc-kotlin-compiler-common",
+                        "input": "@lib//:libraries-kotlinc-kotlin-analysis-api-implementation-light-classes-kotlinc-kotlin-analysis-api-implementation-light-classes",
                         "kind": "library",
                         "filter": "library-v1"
                     }
@@ -596,7 +597,107 @@
             }
         },
         {
-            "destination": "lib/intellij.libraries.kotlinc.kotlinx.serialization.compiler.plugin.jar",
+            "destination": "lib/modules/intellij.libraries.kotlinc.kotlin.analysis.api.platform.interface.jar",
+            "recipe": {
+                "sources": [
+                    {
+                        "input": "intellij.libraries.kotlinc.kotlin.analysis.api.platform.interface",
+                        "kind": "module",
+                        "filter": "module-v1"
+                    },
+                    {
+                        "input": "@lib//:libraries-kotlinc-kotlin-analysis-api-platform-interface-kotlinc-kotlin-analysis-api-platform-interface",
+                        "kind": "library",
+                        "filter": "library-v1"
+                    }
+                ],
+                "writer": {
+                    "mergeEntities": true
+                }
+            }
+        },
+        {
+            "destination": "lib/modules/intellij.libraries.kotlinc.kotlin.analysis.api.fir.diagnostics.jar",
+            "recipe": {
+                "sources": [
+                    {
+                        "input": "intellij.libraries.kotlinc.kotlin.analysis.api.fir.diagnostics",
+                        "kind": "module",
+                        "filter": "module-v1"
+                    },
+                    {
+                        "input": "@lib//:libraries-kotlinc-kotlin-analysis-api-fir-diagnostics-kotlinc-kotlin-analysis-api-fir-diagnostics",
+                        "kind": "library",
+                        "filter": "library-v1"
+                    }
+                ],
+                "writer": {
+                    "mergeEntities": true
+                }
+            }
+        },
+        {
+            "destination": "lib/modules/intellij.libraries.kotlinc.kotlin.analysis.api.scripting.support.jar",
+            "recipe": {
+                "sources": [
+                    {
+                        "input": "intellij.libraries.kotlinc.kotlin.analysis.api.scripting.support",
+                        "kind": "module",
+                        "filter": "module-v1"
+                    },
+                    {
+                        "input": "@lib//:libraries-kotlinc-kotlin-analysis-api-scripting-support-kotlinc-kotlin-analysis-api-scripting-support",
+                        "kind": "library",
+                        "filter": "library-v1"
+                    }
+                ],
+                "writer": {
+                    "mergeEntities": true
+                }
+            }
+        },
+        {
+            "destination": "lib/modules/intellij.libraries.kotlinc.kotlin.build.common.jar",
+            "recipe": {
+                "sources": [
+                    {
+                        "input": "intellij.libraries.kotlinc.kotlin.build.common",
+                        "kind": "module",
+                        "filter": "module-v1"
+                    },
+                    {
+                        "input": "@lib//:libraries-kotlinc-kotlin-build-common-kotlinc-kotlin-build-common",
+                        "kind": "library",
+                        "filter": "library-v1"
+                    }
+                ],
+                "writer": {
+                    "mergeEntities": true
+                }
+            }
+        },
+        {
+            "destination": "lib/modules/intellij.libraries.kotlinc.kotlin.daemon.client.jar",
+            "recipe": {
+                "sources": [
+                    {
+                        "input": "intellij.libraries.kotlinc.kotlin.daemon.client",
+                        "kind": "module",
+                        "filter": "module-v1"
+                    },
+                    {
+                        "input": "@lib//:libraries-kotlinc-kotlin-daemon-client-kotlinc-kotlin-daemon-client",
+                        "kind": "library",
+                        "filter": "library-v1"
+                    }
+                ],
+                "writer": {
+                    "mergeEntities": true
+                }
+            }
+        },
+        {
+            "destination": "lib/modules/intellij.libraries.kotlinc.kotlinx.serialization.compiler.plugin.jar",
             "recipe": {
                 "sources": [
                     {
@@ -616,7 +717,7 @@
             }
         },
         {
-            "destination": "lib/intellij.libraries.kotlinc.scripting.compiler.plugin.jar",
+            "destination": "lib/modules/intellij.libraries.kotlinc.scripting.compiler.plugin.jar",
             "recipe": {
                 "sources": [
                     {
@@ -636,7 +737,7 @@
             }
         },
         {
-            "destination": "lib/intellij.libraries.kotlinc.assignment.compiler.plugin.jar",
+            "destination": "lib/modules/intellij.libraries.kotlinc.assignment.compiler.plugin.jar",
             "recipe": {
                 "sources": [
                     {
@@ -656,7 +757,7 @@
             }
         },
         {
-            "destination": "lib/intellij.libraries.kotlinc.allopen.compiler.plugin.jar",
+            "destination": "lib/modules/intellij.libraries.kotlinc.allopen.compiler.plugin.jar",
             "recipe": {
                 "sources": [
                     {
@@ -676,7 +777,7 @@
             }
         },
         {
-            "destination": "lib/intellij.libraries.kotlinc.noarg.compiler.plugin.jar",
+            "destination": "lib/modules/intellij.libraries.kotlinc.noarg.compiler.plugin.jar",
             "recipe": {
                 "sources": [
                     {
@@ -696,7 +797,7 @@
             }
         },
         {
-            "destination": "lib/intellij.libraries.kotlinc.sam.with.receiver.compiler.plugin.jar",
+            "destination": "lib/modules/intellij.libraries.kotlinc.sam.with.receiver.compiler.plugin.jar",
             "recipe": {
                 "sources": [
                     {
@@ -716,7 +817,7 @@
             }
         },
         {
-            "destination": "lib/intellij.libraries.kotlinc.lombok.compiler.plugin.jar",
+            "destination": "lib/modules/intellij.libraries.kotlinc.lombok.compiler.plugin.jar",
             "recipe": {
                 "sources": [
                     {
@@ -736,7 +837,7 @@
             }
         },
         {
-            "destination": "lib/intellij.libraries.kotlinc.compose.compiler.plugin.jar",
+            "destination": "lib/modules/intellij.libraries.kotlinc.compose.compiler.plugin.jar",
             "recipe": {
                 "sources": [
                     {
@@ -756,7 +857,7 @@
             }
         },
         {
-            "destination": "lib/intellij.libraries.kotlinc.js.plain.objects.compiler.plugin.jar",
+            "destination": "lib/modules/intellij.libraries.kotlinc.js.plain.objects.compiler.plugin.jar",
             "recipe": {
                 "sources": [
                     {
@@ -776,7 +877,7 @@
             }
         },
         {
-            "destination": "lib/intellij.libraries.kotlinc.kotlin.dataframe.compiler.plugin.jar",
+            "destination": "lib/modules/intellij.libraries.kotlinc.kotlin.dataframe.compiler.plugin.jar",
             "recipe": {
                 "sources": [
                     {
@@ -796,7 +897,7 @@
             }
         },
         {
-            "destination": "lib/intellij.libraries.kotlinc.parcelize.compiler.plugin.jar",
+            "destination": "lib/modules/intellij.libraries.kotlinc.parcelize.compiler.plugin.jar",
             "recipe": {
                 "sources": [
                     {
@@ -806,66 +907,6 @@
                     },
                     {
                         "input": "@lib//:libraries-kotlinc-parcelize-compiler-plugin-kotlinc-parcelize-compiler-plugin",
-                        "kind": "library",
-                        "filter": "library-v1"
-                    }
-                ],
-                "writer": {
-                    "mergeEntities": true
-                }
-            }
-        },
-        {
-            "destination": "lib/modules/intellij.libraries.kotlinc.low.level.api.fir.jar",
-            "recipe": {
-                "sources": [
-                    {
-                        "input": "intellij.libraries.kotlinc.low.level.api.fir",
-                        "kind": "module",
-                        "filter": "module-v1"
-                    },
-                    {
-                        "input": "@lib//:libraries-kotlinc-low-level-api-fir-kotlinc-low-level-api-fir",
-                        "kind": "library",
-                        "filter": "library-v1"
-                    }
-                ],
-                "writer": {
-                    "mergeEntities": true
-                }
-            }
-        },
-        {
-            "destination": "lib/modules/intellij.libraries.kotlinc.symbol.light.classes.jar",
-            "recipe": {
-                "sources": [
-                    {
-                        "input": "intellij.libraries.kotlinc.symbol.light.classes",
-                        "kind": "module",
-                        "filter": "module-v1"
-                    },
-                    {
-                        "input": "@lib//:libraries-kotlinc-symbol-light-classes-kotlinc-symbol-light-classes",
-                        "kind": "library",
-                        "filter": "library-v1"
-                    }
-                ],
-                "writer": {
-                    "mergeEntities": true
-                }
-            }
-        },
-        {
-            "destination": "lib/intellij.libraries.kotlinc.kotlin.compiler.fir.jar",
-            "recipe": {
-                "sources": [
-                    {
-                        "input": "intellij.libraries.kotlinc.kotlin.compiler.fir",
-                        "kind": "module",
-                        "filter": "module-v1"
-                    },
-                    {
-                        "input": "@lib//:libraries-kotlinc-kotlin-compiler-fir-kotlinc-kotlin-compiler-fir",
                         "kind": "library",
                         "filter": "library-v1"
                     }
@@ -896,39 +937,7 @@
             }
         },
         {
-            "destination": "lib/intellij.libraries.kotlinc.kotlin.compiler.ir.jar",
-            "recipe": {
-                "sources": [
-                    {
-                        "input": "intellij.libraries.kotlinc.kotlin.compiler.ir",
-                        "kind": "module",
-                        "filter": "module-v1"
-                    },
-                    {
-                        "input": "@lib//:libraries-kotlinc-kotlin-compiler-ir-kotlinc-kotlin-compiler-ir",
-                        "kind": "library",
-                        "filter": "library-v1"
-                    }
-                ],
-                "writer": {
-                    "mergeEntities": true
-                }
-            }
-        },
-        {
-            "destination": "lib/intellij.kotlin.buildToolsRuntime.jar",
-            "recipe": {
-                "sources": [
-                    {
-                        "input": "intellij.kotlin.buildToolsRuntime",
-                        "kind": "module",
-                        "filter": "module-v1"
-                    }
-                ],
-                "writer": {
-                    "mergeEntities": true
-                }
-            }
+            "module": "intellij.kotlin.buildToolsRuntime"
         },
         {
             "destination": "lib/intellij.libraries.kotlin.tooling.core.jar",
@@ -971,37 +980,13 @@
             }
         },
         {
-            "destination": "lib/intellij.kotlin.jsr223.jar",
-            "recipe": {
-                "sources": [
-                    {
-                        "input": "intellij.kotlin.jsr223",
-                        "kind": "module",
-                        "filter": "module-v1"
-                    }
-                ],
-                "writer": {
-                    "mergeEntities": true
-                }
-            }
+            "module": "intellij.kotlin.jsr223"
         },
         {
-            "destination": "lib/intellij.kotlin.ide.kotlinc.jar",
-            "recipe": {
-                "sources": [
-                    {
-                        "input": "intellij.kotlin.ide.kotlinc",
-                        "kind": "module",
-                        "filter": "module-v1"
-                    }
-                ],
-                "writer": {
-                    "mergeEntities": true
-                }
-            }
+            "module": "intellij.kotlin.ide.kotlinc"
         },
         {
-            "destination": "lib/intellij.libraries.kotlinc.kotlin.scripting.compiler.impl.jar",
+            "destination": "lib/modules/intellij.libraries.kotlinc.kotlin.scripting.compiler.impl.jar",
             "recipe": {
                 "sources": [
                     {

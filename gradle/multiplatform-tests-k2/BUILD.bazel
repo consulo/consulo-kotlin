@@ -1,5 +1,17 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+jps_test(
+    name = "kotlin-gradle-multiplatform-tests_test",
+    sandbox = True,
+    tags = [
+        "kotlin-mpp-importing-tests",
+        "kotlin-mpp-smoke",
+    ],
+    runtime_deps = [":kotlin-gradle-multiplatform-tests_test_lib"],
+)
+### skip generation section `test intellij.kotlin.gradle.multiplatform.tests`
 
 ### auto-generated section `build intellij.kotlin.gradle.multiplatform.tests` start
 jvm_library(
@@ -23,11 +35,9 @@ jvm_library(
         # do not sort,
         "//plugins/kotlin:kotlin-plugin-community-main",
         "//platform/execution.serviceView/plugin",
-        "//plugins/kotlin/gradle/multiplatform-tests-k2/k2:k2_test_lib",
     ],
     deps = [
         # do not sort,
-        "//libraries/junit4",
         "//plugins/kotlin/jps/util/runtime",
         "//plugins/kotlin/base/project-model",
         "//platform/analysis-api:analysis",
@@ -41,11 +51,10 @@ jvm_library(
         "//java/testFramework",
         "//java/java-psi-api:psi",
         "//plugins/kotlin/base/analysis",
-        "//platform/external-system-impl:externalSystem-tests_test_lib",
         "//platform/testFramework",
         "//plugins/kotlin/base/testFramework",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/tests-common:common-testFramework",
+        "//plugins/kotlin/test-framework",
         "//plugins/kotlin/frontend-independent",
         "//plugins/gradle/java",
         "//plugins/gradle/testFramework",
@@ -53,17 +62,15 @@ jvm_library(
         "//plugins/kotlin/gradle/gradle",
         "//android/android:core",
         "//android/android-plugin:plugin",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-cli-options:libraries-kotlinc-kotlin-analysis-api-implementation-cli-options",
         "//libraries/kotlin/tooling-core:libraries-kotlin-tooling-core",
         "//libraries/kotlin/test:libraries-kotlinTest",
         "//plugins/kotlin/base/indices",
         "//libraries/kotlin/test-junit:libraries-kotlin-test-junit",
         "@lib//:kotlinc-kotlin-compiler-tests",
-        "//plugins/gradle/java:java-tests_test_lib",
         "//plugins/kotlin/gradle/gradle-java/tests.shared:tests.shared_test_lib",
         "//plugins/kotlin/base/project-structure",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
-        "//android/android-templates:templates-tests_test_lib",
         "//platform/util:util-ui",
         "//platform/util-ex",
         "//platform/util/jdom",
@@ -75,17 +82,8 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.gradle.multiplatform.tests` end
 
 ### auto-generated section `iml intellij.kotlin.gradle.multiplatform.tests` start
-exports_files(
-    [
-        "intellij.kotlin.gradle.multiplatform.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.gradle.multiplatform.tests",
+    target = "kotlin-gradle-multiplatform-tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.gradle.multiplatform.tests` end
-
-### auto-generated section `test intellij.kotlin.gradle.multiplatform.tests` start
-jps_test(
-    name = "kotlin-gradle-multiplatform-tests_test",
-    runtime_deps = [":kotlin-gradle-multiplatform-tests_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.gradle.multiplatform.tests` end

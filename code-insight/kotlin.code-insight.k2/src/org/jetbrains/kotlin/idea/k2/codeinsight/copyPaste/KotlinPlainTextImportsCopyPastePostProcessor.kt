@@ -9,13 +9,18 @@ import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.RangeMarker
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Ref
+import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiFile
+import com.intellij.psi.PsiWhiteSpace
+import com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.kotlin.idea.base.codeInsight.copyPaste.ReviewAddedImports.reviewAddedImports
 import org.jetbrains.kotlin.idea.base.psi.imports.addImport
 import org.jetbrains.kotlin.psi.KtCodeFragment
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtImportDirective
 import org.jetbrains.kotlin.psi.KtPsiFactory
+import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 import org.jetbrains.kotlin.resolve.ImportPath
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.Transferable
@@ -81,6 +86,9 @@ internal class KotlinPlainTextImportsCopyPastePostProcessor : CopyPastePostProce
         val targetFile = PsiDocumentManager.getInstance(project).getPsiFile(document) as? KtFile ?: return
         if (targetFile is KtCodeFragment) return
 
+        PsiDocumentManager.getInstance(project).commitDocument(document)
+        if (targetFile.isInsideCommentOrString(bounds.startOffset)) return
+
         val pastedText = document.getText(bounds.textRange)
         val importBlock = parseLeadingImportBlock(project, pastedText) ?: return
 
@@ -89,11 +97,21 @@ internal class KotlinPlainTextImportsCopyPastePostProcessor : CopyPastePostProce
             document.replaceString(bounds.startOffset, bounds.endOffset, importBlock.textWithoutImports)
             PsiDocumentManager.getInstance(project).commitDocument(document)
 
-            for ((fqName, isAllUnder, alias) in importBlock.imports) {
-                targetFile.addImport(fqName, isAllUnder, alias)
+            val addedDirectives = importBlock.imports.map { (importPath, trailingComments) ->
+                targetFile.addImport(importPath.fqName, importPath.isAllUnder, importPath.alias) to trailingComments
+            }
+            for ((directive, trailingComments) in addedDirectives) {
+                if (trailingComments.isNotEmpty() && directive.trailingComments().isEmpty()) {
+                    val importList = directive.parent
+                    for (comment in trailingComments.asReversed()) {
+                        importList.addAfter(comment, directive)
+                        importList.addAfter(KtPsiFactory(project).createWhiteSpace(" "), directive)
+                    }
+                }
             }
 
             val addedImports = importBlock.imports
+                .map { it.path }
                 .filterNot { it in importedBefore }
                 .map { it.fqName.asString() }
                 .toSortedSet()
@@ -102,12 +120,20 @@ internal class KotlinPlainTextImportsCopyPastePostProcessor : CopyPastePostProce
         }
     }
 
-    private fun String.mayStartWithImportBlock(): Boolean {
-        return lineSequence()
-            .firstOrNull { it.isNotBlank() }
-            ?.trimStart()
-            ?.startsWith("import ") == true
+    /**
+     * Whether the text at [offset] continues a comment or a string that starts before [offset].
+     */
+    private fun KtFile.isInsideCommentOrString(offset: Int): Boolean {
+        val leaf = findElementAt(offset) ?: return false
+        val container = PsiTreeUtil.getNonStrictParentOfType(
+            leaf,
+            PsiComment::class.java,
+            KtStringTemplateExpression::class.java,
+        ) ?: return false
+        return container.textRange.startOffset < offset
     }
+
+    private fun String.mayStartWithImportBlock(): Boolean = scanLeadingImportBlock(this) != null
 
     private fun Transferable.hasIdeSourceData(): Boolean =
         transferDataFlavors.any { flavor ->
@@ -121,10 +147,32 @@ internal class KotlinPlainTextImportsCopyPastePostProcessor : CopyPastePostProce
         project: Project,
         pastedText: String
     ): ImportBlock? {
+        val (importLines, textWithoutImports) = scanLeadingImportBlock(pastedText) ?: return null
+
+        val imports = KtPsiFactory(project)
+            .createFile(importLines.joinToString(separator = "\n", postfix = "\nfun __pasteImportBlockSentinel() {}"))
+            .importDirectives
+            .mapNotNull { directive -> directive.importPath?.let { PastedImport(it, directive.trailingComments()) } }
+
+        if (imports.size != importLines.size) return null
+
+        return ImportBlock(imports, textWithoutImports)
+    }
+
+    /**
+     * Finds the import lines at the start of [pastedText].
+     * Blank lines and comments can go before, between and after the imports.
+     * The comments stay in the remaining text, in the same order.
+     */
+    private fun scanLeadingImportBlock(pastedText: String): ScannedImportBlock? {
         val importLines = mutableListOf<String>()
+        val keptLines = mutableListOf<String>()
         var blockEndOffset = 0
+        var keptLineCountAtBlockEnd = 0
+        var importLineCountAtBlockEnd = 0
         var offset = 0
-        var hasImport = false
+        var blockCommentDepth = 0
+        var isCommentAfterImport = false
 
         while (offset < pastedText.length) {
             val nextLineStart = pastedText.indexOf('\n', offset).let {
@@ -134,34 +182,110 @@ internal class KotlinPlainTextImportsCopyPastePostProcessor : CopyPastePostProce
             val trimmedLine = line.trim()
 
             when {
-                trimmedLine.isEmpty() -> {
-                    if (hasImport) blockEndOffset = nextLineStart
+                blockCommentDepth > 0 && isCommentAfterImport -> {
+                    blockCommentDepth = blockCommentDepthAfter(trimmedLine, blockCommentDepth)
+                    if (blockCommentDepth < 0) break
+                    importLines[importLines.lastIndex] += "\n" + trimmedLine
                 }
+                blockCommentDepth > 0 || trimmedLine.startsWith("/*") -> {
+                    blockCommentDepth = blockCommentDepthAfter(trimmedLine, blockCommentDepth)
+                    if (blockCommentDepth < 0) break
+                    keptLines += line
+                }
+                trimmedLine.isEmpty() -> keptLines += line
                 trimmedLine.startsWith("import ") -> {
-                    hasImport = true
+                    blockCommentDepth = blockCommentDepthAfter(trimmedLine.importLineComments(), 0)
+                    if (blockCommentDepth < 0) break
+                    isCommentAfterImport = blockCommentDepth > 0
                     importLines += trimmedLine
-                    blockEndOffset = nextLineStart
                 }
+                trimmedLine.startsWith("//") -> keptLines += line
                 else -> break
             }
 
+            if (blockCommentDepth == 0) {
+                isCommentAfterImport = false
+                blockEndOffset = nextLineStart
+                keptLineCountAtBlockEnd = keptLines.size
+                importLineCountAtBlockEnd = importLines.size
+            }
             offset = nextLineStart
         }
 
-        if (!hasImport) return null
+        if (importLineCountAtBlockEnd == 0) return null
 
-        val imports = KtPsiFactory(project)
-            .createFile(importLines.joinToString(separator = "\n", postfix = "\nfun __pasteImportBlockSentinel() {}"))
-            .importDirectives
-            .mapNotNull { it.importPath }
+        val blockKeptLines = keptLines.subList(0, keptLineCountAtBlockEnd)
+        val keptText = blockKeptLines
+            .filterIndexed { index, line -> line.isNotBlank() || index > 0 && blockKeptLines[index - 1].isNotBlank() }
+            .joinToString(separator = "")
 
-        if (imports.size != importLines.size) return null
-
-        return ImportBlock(imports, pastedText.substring(blockEndOffset))
+        return ScannedImportBlock(importLines.subList(0, importLineCountAtBlockEnd), keptText + pastedText.substring(blockEndOffset))
     }
 
+    /**
+     * Returns the comments of this import line, from the first line comment or block comment to the line end.
+     */
+    private fun String.importLineComments(): String {
+        val commentStart = listOf(indexOf("//"), indexOf("/*")).filter { it >= 0 }.minOrNull() ?: return ""
+        return substring(commentStart)
+    }
+
+    /**
+     * Returns the depth of nested block comments at the end of [line], which starts at [depth].
+     * Outside a block comment, [line] can have only blanks, block comments and a line comment at the end.
+     * Returns -1 when other code is outside the block comments.
+     */
+    private fun blockCommentDepthAfter(line: String, depth: Int): Int {
+        var currentDepth = depth
+        var index = 0
+        while (true) {
+            if (currentDepth == 0) {
+                val rest = line.substring(index).trimStart()
+                if (rest.isEmpty() || rest.startsWith("//")) return 0
+                if (!rest.startsWith("/*")) return -1
+                index = line.length - rest.length
+            }
+            if (index >= line.length - 1) return currentDepth
+            when {
+                line.startsWith("/*", index) -> {
+                    currentDepth++
+                    index += 2
+                }
+                line.startsWith("*/", index) -> {
+                    currentDepth--
+                    index += 2
+                }
+                else -> index++
+            }
+        }
+    }
+
+    private data class ScannedImportBlock(
+        val importLines: List<String>,
+        val textWithoutImports: String,
+    )
+
+    /**
+     * Returns the comments that follow this import on the same line.
+     * The parser can put such a comment inside the directive or after it.
+     */
+    private fun KtImportDirective.trailingComments(): List<PsiComment> {
+        val comments = mutableListOf<PsiComment>()
+        var leaf = PsiTreeUtil.firstChild(this).takeIf { it !== this } ?: return comments
+        while (true) {
+            if (leaf is PsiComment) comments += leaf
+            else if (leaf is PsiWhiteSpace && leaf.textContains('\n')) return comments
+            leaf = PsiTreeUtil.nextLeaf(leaf) ?: return comments
+        }
+    }
+
+    private data class PastedImport(
+        val path: ImportPath,
+        val trailingComments: List<PsiComment>,
+    )
+
     private data class ImportBlock(
-        val imports: List<ImportPath>,
+        val imports: List<PastedImport>,
         val textWithoutImports: String,
     )
 }

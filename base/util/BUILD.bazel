@@ -1,7 +1,15 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
 load("//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
+
+jps_test(
+    name = "kotlin-base-util-tests_test",
+    tags = ["kotlin-tests"],
+    runtime_deps = [":kotlin-base-util-tests_test_lib"],
+)
+### skip generation section `test intellij.kotlin.base.util.tests`
 
 ### auto-generated section `dev intellij.kotlin.base.util` start
 content_module_jar(module = ":util")
@@ -45,7 +53,10 @@ jvm_library(
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-light-classes:libraries-kotlinc-kotlin-analysis-api-implementation-light-classes",
         "//plugins/kotlin/jps/util/runtime",
         "//libraries/kotlinx/coroutines/core",
         "//platform/analysis-api:analysis",
@@ -68,20 +79,16 @@ jvm_library(
         "//platform/core-ui",
         "//platform/core-impl",
         "//plugins/kotlin/base/resources:kotlin-base-resources",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
-        "//libraries/kotlinc/symbol-light-classes:libraries-kotlinc-symbol-light-classes",
         "//platform/util:util-ui",
     ],
 )
 ### auto-generated section `build intellij.kotlin.base.util` end
 
 ### auto-generated section `iml intellij.kotlin.base.util` start
-exports_files(
-    [
-        "intellij.kotlin.base.util.iml",
-        "resources/intellij.kotlin.base.util.xml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.base.util",
+    descriptors = ["resources/intellij.kotlin.base.util.xml"],
+    target = "util",
 )
 ### auto-generated section `iml intellij.kotlin.base.util` end
 
@@ -128,17 +135,9 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.base.util.tests` end
 
 ### auto-generated section `iml intellij.kotlin.base.util.tests` start
-exports_files(
-    [
-        "intellij.kotlin.base.util.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.base.util.tests",
+    resources = False,
+    target = "kotlin-base-util-tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.base.util.tests` end
-
-### auto-generated section `test intellij.kotlin.base.util.tests` start
-jps_test(
-    name = "kotlin-base-util-tests_test",
-    runtime_deps = [":kotlin-base-util-tests_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.base.util.tests` end

@@ -7,10 +7,12 @@ import com.intellij.psi.createSmartPointer
 import com.intellij.psi.search.LocalSearchScope
 import com.intellij.psi.util.isAncestor
 import com.intellij.psi.util.parentsOfType
+import com.intellij.util.containers.ContainerUtil
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.expressions.expressionType
 import org.jetbrains.kotlin.analysis.api.expressions.isUsedAsExpression
-import org.jetbrains.kotlin.analysis.api.renderer.render
+import org.jetbrains.kotlin.analysis.api.rendering.KaRenderer
+import org.jetbrains.kotlin.analysis.api.rendering.renderToString
 import org.jetbrains.kotlin.analysis.api.resolution.KaImplicitReceiverValue
 import org.jetbrains.kotlin.analysis.api.resolution.function
 import org.jetbrains.kotlin.analysis.api.resolution.simple
@@ -53,6 +55,7 @@ import org.jetbrains.kotlin.idea.refactoring.inline.codeInliner.collectDescendan
 import org.jetbrains.kotlin.idea.refactoring.inline.codeInliner.toMutable
 import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.idea.util.CommentSaver
+import org.jetbrains.kotlin.idea.util.withQualifiedNames
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name
@@ -78,7 +81,6 @@ import org.jetbrains.kotlin.psi.KtExpressionCodeFragment
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtFunction
 import org.jetbrains.kotlin.psi.KtFunctionLiteral
-import org.jetbrains.kotlin.psi.KtInstanceExpressionWithLabel
 import org.jetbrains.kotlin.psi.KtIntersectionType
 import org.jetbrains.kotlin.psi.KtLabelReferenceExpression
 import org.jetbrains.kotlin.psi.KtLabeledExpression
@@ -112,9 +114,8 @@ import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
 import org.jetbrains.kotlin.psi.psiUtil.quoteIfNeeded
 import org.jetbrains.kotlin.psi.psiUtil.startOffset
+import org.jetbrains.kotlin.renderer.render
 import org.jetbrains.kotlin.resolution.KtResolvableCall
-import org.jetbrains.kotlin.types.Variance
-import org.jetbrains.kotlin.utils.addIfNotNull
 
 class CodeInliner(
     private val usageExpression: KtSimpleNameExpression?,
@@ -208,7 +209,7 @@ class CodeInliner(
                 explicitArgTypeElement.putCopyableUserData(USER_CODE_KEY, Unit)
                 explicitArgTypeElement
             } else {
-                psiFactory.createType(type.approximateToDenotableSubtypeOrSelf().render(position = Variance.INVARIANT)).typeElement
+                psiFactory.createType(KaRenderer.withQualifiedNames.renderToString(type.approximateToDenotableSubtypeOrSelf())).typeElement
                     ?: continue
             }
 
@@ -476,11 +477,13 @@ class CodeInliner(
         }
 
         if (receiver != null) {
+            markSideEffects(receiver)
             receiver.putCopyableUserData(RECEIVER_VALUE_KEY, Unit)
-            for (instanceExpression in codeToInline.collectDescendantsOfType<KtInstanceExpressionWithLabel> {
-                it is KtThisExpression
-            }) {
-                if (instanceExpression.getCopyableUserData(CodeToInline.DELETE_RECEIVER_USAGE_KEY) != null) {
+        }
+        for (instanceExpression in codeToInline.collectDescendantsOfType<KtThisExpression>()) {
+            val sideReceiver = instanceExpression.getCopyableUserData(CodeToInline.SIDE_RECEIVER_USAGE_KEY)
+            when {
+                receiver != null && instanceExpression.getCopyableUserData(CodeToInline.DELETE_RECEIVER_USAGE_KEY) != null -> {
                     val parent = instanceExpression.parent
                     if (parent is KtDotQualifiedExpression) {
                         val selectorExpression = parent.selectorExpression
@@ -490,9 +493,16 @@ class CodeInliner(
                     } else if (!parent.isPhysical) {
                         codeToInline.replaceExpression(instanceExpression, instanceExpression.instanceReference)
                     }
-                } else if (instanceExpression.getCopyableUserData(CodeToInline.SIDE_RECEIVER_USAGE_KEY) == null) {
-                    codeToInline.replaceExpression(instanceExpression, receiver)
                 }
+
+                sideReceiver != null -> {
+                    val label = sideReceiver.label ?: continue
+                    if (instanceExpression.getTargetLabel() != null) continue
+                    val qualifier = psiFactory.createThisExpression(label.render()).labelQualifier ?: continue
+                    instanceExpression.addAfter(qualifier, instanceExpression.instanceReference)
+                }
+
+                receiver != null -> codeToInline.replaceExpression(instanceExpression, receiver)
             }
         }
         return receiver
@@ -504,18 +514,18 @@ class CodeInliner(
             .takeWhile { it !is KtBlockExpression && it !is KtFunction && it !is KtClass && !(it is KtCallableDeclaration && it.parent is KtFile) }
             .last() as KtElement
         lexicalScopeElement.parent.collectDescendantsOfType<KtProperty>().forEach {
-            names.addIfNotNull(it.name)
+            ContainerUtil.addIfNotNull(names, it.name)
         }
         call.parentsOfType<KtNamedDeclaration>().forEach { decl ->
             when (decl) {
                 is KtFunction -> {
-                    decl.valueParameters.forEach { names.addIfNotNull(it.name) }
-                    decl.contextParameters.forEach { names.addIfNotNull(it.name) }
+                    decl.valueParameters.forEach { ContainerUtil.addIfNotNull(names, it.name) }
+                    decl.contextParameters.forEach { ContainerUtil.addIfNotNull(names, it.name) }
                 }
 
                 is KtClassOrObject -> {
-                    decl.primaryConstructor?.valueParameters?.filter { it.hasValOrVar() }?.forEach { names.addIfNotNull(it.name) }
-                    decl.declarations.filterIsInstance<KtProperty>().forEach { names.addIfNotNull(it.name) }
+                    decl.primaryConstructor?.valueParameters?.filter { it.hasValOrVar() }?.forEach { ContainerUtil.addIfNotNull(names, it.name) }
+                    decl.declarations.filterIsInstance<KtProperty>().forEach { ContainerUtil.addIfNotNull(names, it.name) }
                 }
             }
         }

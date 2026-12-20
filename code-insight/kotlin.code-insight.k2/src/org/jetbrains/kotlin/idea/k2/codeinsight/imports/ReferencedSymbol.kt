@@ -145,9 +145,9 @@ private fun isAccessibleAsMemberCallable(
     symbol: KaSymbol,
     element: KtElement,
 ): Boolean {
-    if (symbol !is KaCallableSymbol || containingDeclarationPatched(symbol) !is KaClassLikeSymbol) return false
+    if (symbol !is KaCallableSymbol || symbol.containingDeclaration !is KaClassLikeSymbol) return false
 
-    if (isEnumStaticMember(symbol)) {
+    if (symbol.isKotlinCompanion || isEnumStaticMember(symbol)) {
         return isAccessibleAsMemberCallableDeclaration(symbol, element)
     }
 
@@ -161,6 +161,12 @@ private fun isAccessibleAsMemberCallable(
 
     return isDispatchedCall(element, symbol, dispatchReceiver)
 }
+
+/**
+ * Same as [KaCallableSymbol.isCompanion], but returns `true` only for Kotlin declarations.
+ */
+private val KaCallableSymbol.isKotlinCompanion: Boolean
+    get() = isCompanion && !origin.isFromJava
 
 /**
  * Checks if [implicitDispatchReceiver] is introduced via static import

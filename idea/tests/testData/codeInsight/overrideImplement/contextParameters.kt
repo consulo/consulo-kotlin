@@ -1,4 +1,3 @@
-// FIR_IDENTICAL
 // COMPILER_ARGUMENTS: -Xcontext-parameters
 // LANGUAGE_VERSION: 2.2
 
@@ -11,4 +10,4 @@ class Bar: Foo {
     <caret>
 }
 
-// MEMBER: "context(a: String)\n foo(): Unit"
+// MEMBER: "context(a: String)\nfoo(): Unit"

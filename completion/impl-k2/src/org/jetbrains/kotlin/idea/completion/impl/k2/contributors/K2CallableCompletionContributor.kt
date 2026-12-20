@@ -19,14 +19,15 @@ import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.components.KaExtensionApplicabilityResult
 import org.jetbrains.kotlin.analysis.api.components.KaScopeKind
 import org.jetbrains.kotlin.analysis.api.components.KaScopeWithKindImpl
-import org.jetbrains.kotlin.analysis.api.components.returnType
 import org.jetbrains.kotlin.analysis.api.dataflow.smartCastInfo
 import org.jetbrains.kotlin.analysis.api.expressions.expressionType
+import org.jetbrains.kotlin.analysis.api.expressions.returnType
 import org.jetbrains.kotlin.analysis.api.javaInterop.callableSymbol
 import org.jetbrains.kotlin.analysis.api.lifetime.KaLifetimeOwner
 import org.jetbrains.kotlin.analysis.api.lifetime.KaLifetimeToken
 import org.jetbrains.kotlin.analysis.api.lifetime.withValidityAssertion
-import org.jetbrains.kotlin.analysis.api.renderer.render
+import org.jetbrains.kotlin.analysis.api.rendering.KaRenderer
+import org.jetbrains.kotlin.analysis.api.rendering.renderToString
 import org.jetbrains.kotlin.analysis.api.resolution.symbols
 import org.jetbrains.kotlin.analysis.api.resolution.tryResolveSymbols
 import org.jetbrains.kotlin.analysis.api.scopes.KaScope
@@ -67,8 +68,10 @@ import org.jetbrains.kotlin.analysis.api.types.KaErrorType
 import org.jetbrains.kotlin.analysis.api.types.KaIntersectionType
 import org.jetbrains.kotlin.analysis.api.types.KaStandardTypeClassIds
 import org.jetbrains.kotlin.analysis.api.types.KaType
+import org.jetbrains.kotlin.analysis.api.types.allSupertypes
 import org.jetbrains.kotlin.analysis.api.types.classId
 import org.jetbrains.kotlin.analysis.api.types.defaultType
+import org.jetbrains.kotlin.analysis.api.types.expandedSymbol
 import org.jetbrains.kotlin.analysis.api.types.isDenotable
 import org.jetbrains.kotlin.analysis.api.types.isSubtypeOf
 import org.jetbrains.kotlin.analysis.api.types.lowerBoundIfFlexible
@@ -76,6 +79,7 @@ import org.jetbrains.kotlin.analysis.api.types.semanticallyEquals
 import org.jetbrains.kotlin.analysis.api.types.symbol
 import org.jetbrains.kotlin.analysis.api.types.withNullability
 import org.jetbrains.kotlin.config.LanguageFeature
+import org.jetbrains.kotlin.idea.base.analysis.api.utils.allOverriddenSymbolsWithSelf
 import org.jetbrains.kotlin.idea.base.analysis.api.utils.collectReceiverTypesForExplicitReceiverExpression
 import org.jetbrains.kotlin.idea.base.analysis.api.utils.isIgnoredExpectDeclaration
 import org.jetbrains.kotlin.idea.base.analysis.api.utils.isJavaSourceOrLibrary
@@ -116,6 +120,7 @@ import org.jetbrains.kotlin.idea.util.positionContext.KotlinExpressionNameRefere
 import org.jetbrains.kotlin.idea.util.positionContext.KotlinInfixCallPositionContext
 import org.jetbrains.kotlin.idea.util.positionContext.KotlinNameReferencePositionContext
 import org.jetbrains.kotlin.idea.util.positionContext.KotlinWithSubjectEntryPositionContext
+import org.jetbrains.kotlin.idea.util.withQualifiedNames
 import org.jetbrains.kotlin.kdoc.psi.impl.KDocName
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name
@@ -135,8 +140,6 @@ import org.jetbrains.kotlin.psi.psiUtil.nextSiblingOfSameType
 import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
 import org.jetbrains.kotlin.resolve.ArrayFqNames
 import org.jetbrains.kotlin.resolve.constants.evaluate.canEvalOp
-import org.jetbrains.kotlin.types.Variance
-import org.jetbrains.kotlin.utils.addToStdlib.plusIfNotNull
 import kotlin.reflect.KClass
 
 private val NOT_PROPERTIES = NotPropertiesService.DEFAULT.toSet()
@@ -257,13 +260,12 @@ internal abstract class K2AbstractCallableCompletionContributor<P : KotlinNameRe
                         ?.resolveDenotableConjunct(callableWithMetadata.signature.symbol)
                         ?: return@map builder
 
-                    val typeWithStarProjections = explicitReceiverTypeHint.replaceTypeParametersWithStarProjections()
+                    val castType = explicitReceiverTypeHint.toCodeFragmentCastType()
                         ?: return@map builder
 
                     builder.adaptToExplicitReceiver(
                         receiver = receiver,
-                        typeText =
-                            typeWithStarProjections.render(position = Variance.INVARIANT),
+                        typeText = KaRenderer.withQualifiedNames.renderToString(castType),
                     )
                 }
             }
@@ -429,8 +431,7 @@ internal abstract class K2AbstractCallableCompletionContributor<P : KotlinNameRe
      */
     context(_: KaSession, context: K2CompletionSectionContext<P>)
     protected fun collectReceiverTypesIncludingClassQualifier(explicitReceiver: KtExpression): List<KaType> {
-        return collectReceiverTypesForExplicitReceiverExpression(explicitReceiver)
-            .plusIfNotNull(context.receiverClass?.defaultType)
+        return collectReceiverTypesForExplicitReceiverExpression(explicitReceiver) + listOfNotNull(context.receiverClass?.defaultType)
     }
 
     context(_: KaSession, context: K2CompletionSectionContext<P>)
@@ -498,7 +499,14 @@ internal abstract class K2AbstractCallableCompletionContributor<P : KotlinNameRe
             typesOfPossibleReceiver = listOfNotNull(if (forRuntimeType) context.runtimeType else receiverType),
             forRuntimeType = forRuntimeType
         )
-        yieldAll(callablesWithMetadata)
+        if (forRuntimeType) {
+            val declaredClasses = receiverType.classesWithSupertypes()
+            yieldAll(
+                callablesWithMetadata.filterNot { it.signature.symbol.isOrOverridesMemberOf(declaredClasses) }
+            )
+        } else {
+            yieldAll(callablesWithMetadata)
+        }
 
         val smartCastInfo = explicitReceiver.smartCastInfo
             ?: return@sequence
@@ -552,6 +560,23 @@ internal abstract class K2AbstractCallableCompletionContributor<P : KotlinNameRe
 
         yieldAll(nonExtensionMembers)
         yieldAll(extensionNonMembers)
+    }
+
+    /**
+     * Returns the class of [this] type and the classes of all its supertypes.
+     * For a type parameter type, the supertypes include the upper bounds of the type parameter.
+     */
+    context(_: KaSession)
+    private fun KaType.classesWithSupertypes(): Set<KaClassSymbol> =
+        (sequenceOf(this) + allSupertypes).mapNotNullTo(mutableSetOf()) { it.lowerBoundIfFlexible().expandedSymbol }
+
+    /**
+     * Returns true if [this] member of the runtime type is, or overrides any member of [declaredClasses].
+     */
+    context(_: KaSession)
+    private fun KaCallableSymbol.isOrOverridesMemberOf(declaredClasses: Set<KaClassSymbol>): Boolean {
+        if (isExtension) return false
+        return allOverriddenSymbolsWithSelf.any { symbol -> symbol.containingSymbol in declaredClasses }
     }
 
     context(_: KaSession, context: K2CompletionSectionContext<P>)

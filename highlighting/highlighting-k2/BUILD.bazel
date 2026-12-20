@@ -1,7 +1,28 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
+load("@community//plugins/kotlin:kotlin_test_dependencies.bzl", "all_test_dep_targets")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
 load("//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
+
+filegroup(
+    name = "testData",
+    srcs = glob(["testData/**"]),
+    visibility = ["//visibility:public"],
+)
+
+jps_test(
+    name = "kotlin-highlighting-tests_test",
+    data = [
+        "@community//java/java-tests:testData",
+        "@community//plugins/kotlin/highlighting/highlighting-k2:testData",
+        "@community//plugins/kotlin/idea/tests:testData",
+    ] + all_test_dep_targets,
+    tags = ["kotlin-tests"],
+    runtime_deps = [":kotlin-highlighting-tests_test_lib"],
+)
+
+### skip generation section `test intellij.kotlin.highlighting.tests`
 
 ### auto-generated section `dev intellij.kotlin.highlighting` start
 content_module_jar(module = ":kotlin-highlighting")
@@ -57,18 +78,19 @@ jvm_library(
         "@lib//:kotlin-stdlib",
         "//plugins/kotlin/references",
         "//platform/analysis-api:analysis",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-fir-diagnostics:libraries-kotlinc-kotlin-analysis-api-fir-diagnostics",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-light-classes:libraries-kotlinc-kotlin-analysis-api-implementation-light-classes",
         "//libraries/markdown",
         "//platform/core-api:core",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
         "//plugins/kotlin/base/util",
         "//java/java-psi-api:psi",
         "//platform/core-impl",
         "//platform/analysis-impl",
         "//platform/editor-ui-api:editor-ui",
         "//plugins/kotlin/code-insight/api",
-        "//libraries/kotlinc/analysis-api-k2:libraries-kotlinc-analysis-api-k2",
-        "//libraries/kotlinc/symbol-light-classes:libraries-kotlinc-symbol-light-classes",
         "//platform/execution-impl",
         "//platform/lang-impl",
         "//plugins/kotlin/base/code-insight",
@@ -92,12 +114,10 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.highlighting` end
 
 ### auto-generated section `iml intellij.kotlin.highlighting` start
-exports_files(
-    [
-        "intellij.kotlin.highlighting.iml",
-        "resources/intellij.kotlin.highlighting.xml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.highlighting",
+    descriptors = ["resources/intellij.kotlin.highlighting.xml"],
+    target = "kotlin-highlighting",
 )
 ### auto-generated section `iml intellij.kotlin.highlighting` end
 
@@ -138,6 +158,8 @@ jvm_library(
         "//plugins/kotlin:kotlin-plugin-community-main",
         "//plugins/gradle/plugin",
         "//platform/main/intellij.platform.monolith.main:monolith-main",
+        "//community-resources:customization",
+        "//platform/todo/plugin",
     ],
     deps = [
         # do not sort,
@@ -146,9 +168,9 @@ jvm_library(
         "//platform/projectModel-api:projectModel",
         "@lib//:kotlin-stdlib",
         "//platform/analysis-api:analysis",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
         "//platform/core-api:core",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
         "//plugins/kotlin/base/util",
         "//platform/diff-api:diff",
         "//plugins/kotlin/base/plugin",
@@ -160,7 +182,7 @@ jvm_library(
         "//platform/editor-ui-api:editor-ui",
         "//plugins/kotlin/base/testFramework",
         "//platform/execution-impl",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
+        "//plugins/kotlin/tests-common:common-testFramework",
         "@lib//:kotlinc-kotlin-compiler-tests",
         "//platform/lang-impl",
         "//plugins/kotlin/base/code-insight",
@@ -172,7 +194,7 @@ jvm_library(
         "//platform/testFramework/junit5",
         "//platform/workspace/jps",
         "//platform/backend",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/test-framework",
         "//plugins/kotlin/gradle/gradle-java",
         "//plugins/kotlin/code-insight/impl-base:kotlin-codeInsight-shared",
         "//platform/platform-api:ide",
@@ -181,7 +203,6 @@ jvm_library(
         "//plugins/kotlin/base/pluginTestFramework:kotlin-base-plugin-testFramework",
         "//platform/lang-api:lang",
         "//plugins/kotlin/highlighting/highlighting-minimal:kotlin-highlighting-minimal",
-        "//libraries/junit4",
         "//libraries/junit6",
         "//platform/scratch/plugin",
     ],
@@ -189,17 +210,9 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.highlighting.tests` end
 
 ### auto-generated section `iml intellij.kotlin.highlighting.tests` start
-exports_files(
-    [
-        "intellij.kotlin.highlighting.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.highlighting.tests",
+    resources = False,
+    target = "kotlin-highlighting-tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.highlighting.tests` end
-
-### auto-generated section `test intellij.kotlin.highlighting.tests` start
-jps_test(
-    name = "kotlin-highlighting-tests_test",
-    runtime_deps = [":kotlin-highlighting-tests_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.highlighting.tests` end

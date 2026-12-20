@@ -1,5 +1,42 @@
+load("@community//build:bazel_targets_json.bzl", "current_bazel_targets_json")
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+BAZEL_TARGETS_JSON = current_bazel_targets_json()
+
+jps_test(
+    name = "gradle_test",
+    data = [
+        BAZEL_TARGETS_JSON,
+        "@community//plugins/gradle:jvmCompatibilityData",
+        "@community//plugins/kotlin/idea/tests:testData",
+        "@community//plugins/kotlin/lombok/tests:testData",
+        "@community//plugins/maven/maven-event-listener:server-eventListener",
+        "@community//plugins/maven/maven-server-telemetry:server-telemetry",
+        "@community//plugins/maven/maven3-server-common:server-m3-common",
+        "@community//plugins/maven/maven3-server-impl:server-m3-impl",
+        "@community//plugins/maven/maven36-server-impl:server-m36-impl",
+        "@community//plugins/maven/maven40-server-impl:server-m40",
+        "@kotlin_test_deps//:kotlin-dist-for-ide.jar",
+        "@kotlin_test_deps//:kotlin-dist-for-ide-analyzer.jar",
+        "@kotlin_test_deps//:kotlin-jps-plugin-classpath.jar",
+    ],
+    env_inherit = [
+        "JAVA11_HOME",
+        "JAVA17_HOME",
+        "JDK_11",
+        "JDK_17",
+        "JDK_17_0",
+    ],
+    jvm_flags = [
+        "-Dintellij.build.bazel.targets.json.file=$(rlocationpath %s)" % BAZEL_TARGETS_JSON,
+    ],
+    tags = ["kotlin-gradle-tests"],
+    runtime_deps = [":gradle_test_lib"],
+)
+
+### skip generation section `test intellij.kotlin.lombok.tests.gradle`
 
 ### auto-generated section `build intellij.kotlin.lombok.tests.gradle` start
 jvm_library(
@@ -19,6 +56,8 @@ jvm_library(
         # do not sort,
         "//plugins/kotlin:kotlin-plugin-community-main",
         "//platform/main/intellij.platform.monolith.main:monolith-main",
+        "//community-resources:customization",
+        "//plugins/lombok/plugin",
     ],
     deps = [
         # do not sort,
@@ -27,48 +66,38 @@ jvm_library(
         "//platform/core-impl",
         "//platform/lang-core",
         "//platform/projectModel-api:projectModel",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
+        "//plugins/kotlin/tests-common:common-testFramework",
         "//platform/testFramework",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/test-framework",
         "//java/testFramework",
         "//java/java-psi-api:psi",
         "//plugins/lombok",
         "//plugins/kotlin/base/testFramework",
         "//plugins/kotlin/base/plugin",
         "//java/openapi:java",
-        "//plugins/lombok:lombok-tests_test_lib",
         "//plugins/kotlin/maven/tests:tests_test_lib",
         "//plugins/maven/testFramework",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "@lib//:kotlinc-kotlin-compiler-tests",
         "//plugins/kotlin/project-configuration",
         "//plugins/kotlin/intellij.kotlin.base.test:base-test_test_lib",
         "//plugins/kotlin/base/util",
         "//plugins/kotlin/lombok",
-        "//libraries/junit4",
         "//plugins/kotlin/gradle/gradle-java/tests.shared:tests.shared_test_lib",
         "//plugins/gradle/testFramework",
-        "//platform/external-system-impl:externalSystem-tests_test_lib",
         "//libraries/junit6",
         "//libraries/junit6-params",
         "//platform/testFramework/junit5",
+        "//plugins/kotlin/maven/tests-shared:kotlin-maven-tests-shared_test_lib",
         "//platform/scratch/plugin",
     ],
 )
 ### auto-generated section `build intellij.kotlin.lombok.tests.gradle` end
 
 ### auto-generated section `iml intellij.kotlin.lombok.tests.gradle` start
-exports_files(
-    [
-        "intellij.kotlin.lombok.tests.gradle.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.lombok.tests.gradle",
+    resources = False,
+    target = "gradle_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.lombok.tests.gradle` end
-
-### auto-generated section `test intellij.kotlin.lombok.tests.gradle` start
-jps_test(
-    name = "gradle_test",
-    runtime_deps = [":gradle_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.lombok.tests.gradle` end

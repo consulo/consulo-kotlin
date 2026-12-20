@@ -21,7 +21,6 @@ import com.intellij.psi.createSmartPointer
 import org.jetbrains.annotations.Nls
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.javaInterop.asPsiMethods
-import org.jetbrains.kotlin.analysis.api.renderer.render
 import org.jetbrains.kotlin.analysis.api.resolution.simple
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.analysis.api.scopes.staticMemberScope
@@ -32,6 +31,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaDeclarationSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaScriptSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.allOverriddenSymbols
@@ -77,6 +77,7 @@ import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtReferenceExpression
+import org.jetbrains.kotlin.psi.KtScript
 import org.jetbrains.kotlin.psi.KtSecondaryConstructor
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.KtTypeAlias
@@ -122,6 +123,7 @@ internal class KotlinDocumentationTarget(val element: PsiElement, private val or
 
 private fun computeLocalDocumentation(element: PsiElement, originalElement: PsiElement?, quickNavigation: Boolean): String? {
     when {
+      element is KtScript -> return null
       element is PsiWhiteSpace -> {
           val itElement = findElementWithText(originalElement, StandardNames.IMPLICIT_LAMBDA_PARAMETER_NAME.identifier)
           val itReference = itElement?.getParentOfType<KtNameReferenceExpression>(false)
@@ -363,7 +365,7 @@ private fun @receiver:Nls StringBuilder.renderKotlinDeclaration(
         // it's not possible to create symbol for function type parameter, so we need to process this case separately
         // see KTIJ-22404 and KTIJ-25653
         if (declaration is KtParameter && declaration.isFunctionTypeParameter) {
-            val definition = KotlinIdeDeclarationRenderer(createHighlightingManager(declaration.project)).renderFunctionTypeParameter(declaration) ?: return
+            val definition = KotlinIdeDeclarationRenderer(createHighlightingManager(declaration.project)).renderFunctionTypeParameter(declaration)
 
             insert(KDocTemplate()) {
                 definition {
@@ -442,7 +444,7 @@ private fun @receiver:Nls StringBuilder.renderKotlinSymbol(symbol: KaDeclaration
                                                            preBuild: KDocTemplate.() -> Unit = {}) {
     insert(KDocTemplate()) {
         definition {
-            append(symbol.render(KotlinIdeDeclarationRenderer(createHighlightingManager(declaration.project), symbol).renderer))
+            append(KotlinIdeDeclarationRenderer(createHighlightingManager(declaration.project)).render(symbol))
         }
 
         if (!onlyDefinition) {

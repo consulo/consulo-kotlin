@@ -1,6 +1,5 @@
-// ERROR: Null cannot be a value of a non-null type 'Any?'.
-// ERROR: Type argument is not within its bounds: type parameter 'T (of fun <T : Any> notNullTypeParameter)' must be subtype of 'Any', but actual: 'Any?'.
-// ERROR: Type argument is not within its bounds: type parameter 'T (of fun <T : Any> notNullTypeParameter)' must be subtype of 'Any', but actual: 'String?'.
+// ERROR: NULL_FOR_NONNULL_TYPE
+// ERROR: UPPER_BOUND_VIOLATED
 class Foo {
     fun test(s: String) {
         J.unannotated<String>(s)
@@ -9,7 +8,7 @@ class Foo {
         J.notNullBound<String>(s)
 
         // the type argument is written explicitly: a different branch of getExplicitTypeArguments
-        J.notNullTypeParameter<String?>(s)
+        J.notNullTypeParameter<String>(s)
 
         // a null argument must keep the type argument nullable, or the result would not compile
         J.notNullTypeParameter<Any?>(null)

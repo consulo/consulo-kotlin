@@ -1,26 +1,26 @@
-load("@community//build:tests-options.bzl", "jps_test")
+load("@community//build:jps_module.bzl", "jps_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 
-### auto-generated section `build intellij.kotlin.common.tests` start
+### auto-generated section `build intellij.kotlin.common.testFramework` start
 jvm_library(
-    name = "common-tests_test_lib",
-    testonly = True,
+    name = "common-testFramework",
     srcs = glob(
         [
-            "test/**/*.kt",
-            "test/**/*.java",
-            "test/**/*.form",
+            "src/**/*.kt",
+            "src/**/*.java",
+            "src/**/*.form",
         ],
         allow_empty = True,
     ),
-    module_name = "intellij.kotlin.common.tests",
+    module_name = "intellij.kotlin.common.testFramework",
     visibility = ["//visibility:public"],
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
         "//libraries/kotlin/reflect",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
-        "@lib//:kotlinc-kotlin-compiler-cli",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
         "@lib//:kotlinc-kotlin-compiler-tests",
         "//libraries/guava",
         "//platform/analysis-api:analysis",
@@ -49,7 +49,6 @@ jvm_library(
         "//java/java-psi-api:psi",
         "//java/testFramework",
         "//java/java-frontback-psi-api:frontback-psi",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
         "//jps/model-api:model",
         "//libraries/fastutil",
         "//libraries/kotlinx/collections-immutable:libraries-kotlinx-collections-immutable",
@@ -57,20 +56,12 @@ jvm_library(
         "//libraries/junit6",
     ],
 )
-### auto-generated section `build intellij.kotlin.common.tests` end
+### auto-generated section `build intellij.kotlin.common.testFramework` end
 
-### auto-generated section `iml intellij.kotlin.common.tests` start
-exports_files(
-    [
-        "intellij.kotlin.common.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+### auto-generated section `iml intellij.kotlin.common.testFramework` start
+jps_module(
+    name = "intellij.kotlin.common.testFramework",
+    resources = False,
+    target = "common-testFramework",
 )
-### auto-generated section `iml intellij.kotlin.common.tests` end
-
-### auto-generated section `test intellij.kotlin.common.tests` start
-jps_test(
-    name = "common-tests_test",
-    runtime_deps = [":common-tests_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.common.tests` end
+### auto-generated section `iml intellij.kotlin.common.testFramework` end

@@ -1,6 +1,14 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
+
+jps_test(
+    name = "base-test_test",
+    tags = ["kotlin-tests"],
+    runtime_deps = [":base-test_test_lib"],
+)
+### skip generation section `test intellij.kotlin.base.test`
 
 ### auto-generated section `build intellij.kotlin.base.test` start
 create_kotlinc_options(
@@ -38,12 +46,18 @@ jvm_library(
         # do not sort,
         "@lib//:kotlin-stdlib",
         "//libraries/kotlin/reflect",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
+        "//plugins/kotlin/tests-common:common-testFramework",
         "//plugins/kotlin/base/testFramework",
         "//plugins/kotlin/references",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-platform-interface:libraries-kotlinc-kotlin-analysis-api-platform-interface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-light-classes:libraries-kotlinc-kotlin-analysis-api-implementation-light-classes",
+        "//libraries/kotlinc/kotlin-build-common:libraries-kotlinc-kotlin-build-common",
+        "//libraries/kotlinc/kotlin-daemon-client:libraries-kotlinc-kotlin-daemon-client",
         "//plugins/kotlin/base/plugin",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/test-framework",
         "//platform/testFramework",
         "//platform/testFramework/structureView",
         "//platform/core-api:core",
@@ -74,15 +88,12 @@ jvm_library(
         "//plugins/kotlin/jps/util/runtime",
         "//java/java-runtime:rt",
         "//plugins/kotlin/code-insight/utils",
-        "//libraries/kotlinc/analysis-api-platform-interface:libraries-kotlinc-analysis-api-platform-interface",
         "//plugins/groovy/groovy-psi:psi",
         "//platform/code-style-api:codeStyle",
         "//plugins/kotlin/formatter/minimal",
         "//jvm/jvm-analysis-impl:analysis-impl",
         "//libraries/gson",
         "//plugins/kotlin/code-insight/api",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
-        "//libraries/kotlinc/symbol-light-classes:libraries-kotlinc-symbol-light-classes",
         "//plugins/kotlin/frontend-independent",
         "//plugins/kotlin/jvm/shared",
         "//platform/execution",
@@ -104,10 +115,10 @@ jvm_library(
         "//plugins/kotlin/code-insight/impl-base:kotlin-codeInsight-shared",
         "//plugins/kotlin/refactorings/kotlin.refactorings.common:kotlin-refactorings-base",
         "//java/java-impl-refactorings:impl-refactorings",
-        "//java/java-tests:tests_test_lib",
         "//platform/external-system-impl:externalSystem-impl",
         "//plugins/junit",
         "//plugins/kotlin/run-configurations/junit",
+        "//plugins/kotlin/run-configurations/junit/frameworks",
         "//platform/service-container",
         "//platform/smRunner",
         "//plugins/kotlin/base/platforms",
@@ -134,23 +145,24 @@ jvm_library(
         "//libraries/junit4",
         "//libraries/junit6",
         "//platform/testFramework/junit5",
+        "//java/testFramework",
+        "//plugins/gradle/testFramework",
+        "//plugins/kotlin/fir/testFramework",
+        "//plugins/kotlin/base/scripting/scripting",
+        "//plugins/kotlin/base/analysis-api/analysis-api-utils:kotlin-base-analysis-utils",
+        "//platform/workspace/storage",
+        "//platform/backend/workspace",
         "//platform/testFramework/junit5/codeInsight",
+        "//libraries/junit6-jupiter",
+        "//libraries/kotlinx/coroutines/core",
     ],
 )
 ### auto-generated section `build intellij.kotlin.base.test` end
 
 ### auto-generated section `iml intellij.kotlin.base.test` start
-exports_files(
-    [
-        "intellij.kotlin.base.test.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.base.test",
+    resources = False,
+    target = "base-test_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.base.test` end
-
-### auto-generated section `test intellij.kotlin.base.test` start
-jps_test(
-    name = "base-test_test",
-    runtime_deps = [":base-test_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.base.test` end

@@ -1,3 +1,4 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 
 ### auto-generated section `build intellij.kotlin.base.plugin.testFramework` start
@@ -45,8 +46,8 @@ jvm_library(
         "//platform/core-api:core",
         "//platform/platform-impl:ide-impl",
         "@lib//:kotlin-stdlib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
-        "//libraries/junit4",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
         "//jps/model-serialization",
         "//platform/projectModel-api:projectModel",
         "//platform/core-impl",
@@ -73,10 +74,8 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.base.plugin.testFramework` end
 
 ### auto-generated section `iml intellij.kotlin.base.plugin.testFramework` start
-exports_files(
-    [
-        "intellij.kotlin.base.plugin.testFramework.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.base.plugin.testFramework",
+    target = "kotlin-base-plugin-testFramework",
 )
 ### auto-generated section `iml intellij.kotlin.base.plugin.testFramework` end

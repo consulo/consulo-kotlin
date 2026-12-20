@@ -3,6 +3,7 @@ package org.jetbrains.kotlin.idea.fir.codeInsight
 
 import com.intellij.codeInsight.hint.TooltipRenderer
 import com.intellij.openapi.actionSystem.IdeActions
+import com.intellij.openapi.application.runReadAction
 import com.intellij.openapi.editor.ex.EditorMarkupModel
 import com.intellij.openapi.editor.ex.ErrorStripTooltipRendererProvider
 import com.intellij.openapi.editor.markup.RangeHighlighter
@@ -11,31 +12,42 @@ import com.intellij.openapi.util.NlsContexts
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.util.application
 import org.jetbrains.kotlin.idea.base.test.InTextDirectivesUtils
-import org.jetbrains.kotlin.idea.test.KotlinLightCodeInsightFixtureTestCase
+import org.jetbrains.kotlin.idea.test.KotlinTestUtils
+import org.jetbrains.kotlin.idea.test.kotlinLightCodeInsightFixture
+import org.jetbrains.kotlin.idea.test.kotlinProjectFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-abstract class AbstractK2ErrorDescriptorTest : KotlinLightCodeInsightFixtureTestCase() {
-    override fun runInDispatchThread(): Boolean = false
+abstract class AbstractK2ErrorDescriptorTest {
+    private val myFixture by kotlinLightCodeInsightFixture(projectFixture)
 
-    fun doTest(unused: String) {
-        val fileName = fileName()
+    /**
+     * Runs the test of [testDataFilePath] relative to the `@TestRoot` of the generated class.
+     * The generated `@Test` methods call it.
+     */
+    protected fun runTest(testDataFilePath: String) {
+        KotlinTestUtils.runTest({ doTest(it) }, javaClass, testDataFilePath)
+    }
+
+    private fun doTest(testDataFilePath: String) {
+        val fileName = File(testDataFilePath).name
 
         var tooltipText: String? = null
 
         val latch = CountDownLatch(1)
 
-        application.invokeAndWait {
-            myFixture.configureByFile(fileName)
+        myFixture.configureByFile(fileName)
+        myFixture.doHighlighting()
 
+        application.invokeAndWait {
             val editorMarkupModel = myFixture.editor.markupModel as EditorMarkupModel
             val errorStripTooltipRendererProvider = editorMarkupModel.errorStripTooltipRendererProvider
 
-            Disposer.register(testRootDisposable) {
+            Disposer.register(myFixture.testRootDisposable) {
                 editorMarkupModel.errorStripTooltipRendererProvider = errorStripTooltipRendererProvider
             }
-
-            myFixture.doHighlighting()
 
             // delegate error strip tooltip renderer provider to grab tooltip text
             editorMarkupModel.errorStripTooltipRendererProvider = object : ErrorStripTooltipRendererProvider {
@@ -63,7 +75,7 @@ abstract class AbstractK2ErrorDescriptorTest : KotlinLightCodeInsightFixtureTest
 
 
         val description =
-            InTextDirectivesUtils.findStringWithPrefixes(myFixture.file.text, DESCRIPTION_DIRECTIVE)
+            InTextDirectivesUtils.findStringWithPrefixes(runReadAction { myFixture.file.text }, DESCRIPTION_DIRECTIVE)
 
         // there are several steps to show popup like schedule alarm, invokeLater, etc.
         latch.await(5, TimeUnit.SECONDS)
@@ -73,5 +85,7 @@ abstract class AbstractK2ErrorDescriptorTest : KotlinLightCodeInsightFixtureTest
 
     companion object {
         private const val DESCRIPTION_DIRECTIVE: String = "DESCRIPTION:"
+
+        private val projectFixture = kotlinProjectFixture()
     }
 }

@@ -3,11 +3,9 @@ package org.jetbrains.kotlin.idea.base.searching
 
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.application.runReadActionBlocking
-import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.PsiClass
-import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiModifierListOwner
 import com.intellij.psi.SmartPointerManager
 import com.intellij.psi.SmartPsiElementPointer
@@ -15,8 +13,6 @@ import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.LocalSearchScope
 import com.intellij.psi.search.SearchScope
 import com.intellij.psi.search.searches.AnnotatedElementsSearch
-import com.intellij.psi.stubs.StubRecoveryService
-import com.intellij.psi.util.PsiUtilCore
 import com.intellij.util.Processor
 import com.intellij.util.QueryExecutor
 import org.jetbrains.kotlin.analysis.api.permissions.KaAllowAnalysisFromWriteAction
@@ -49,7 +45,6 @@ import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtPropertyAccessor
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
-import kotlin.contracts.contract
 
 /**
  * Tests:
@@ -117,16 +112,11 @@ class KotlinAnnotatedElementsSearcher : QueryExecutor<PsiModifierListOwner, Anno
         }
 
         val annClass = p.annotationClass
-        return if (annClass != null) {
-            processAnnotatedMembers(annClass, p.scope, consumer = handler)
-        } else {
-            processAnnotatedMembers(null, p.annotationName!!, p.project, p.scope, { true }, consumer = handler)
-        }
+        assert(annClass == null || annClass.isAnnotationType) { "Annotation type should be passed to annotated members search" }
+        return processAnnotatedMembers(annClass, p.annotationName, p.project, p.scope, { true }, p.isApproximate, handler)
     }
 
     companion object {
-        private val LOG = Logger.getInstance("#com.intellij.psi.impl.search.AnnotatedMembersSearcher")
-
         fun processAnnotatedMembers(
             annClass: PsiClass,
             useScope: SearchScope,
@@ -134,7 +124,7 @@ class KotlinAnnotatedElementsSearcher : QueryExecutor<PsiModifierListOwner, Anno
             consumer: (KtDeclaration, KtAnnotationUseSiteTarget?) -> Boolean
         ): Boolean {
             assert(annClass.isAnnotationType) { "Annotation type should be passed to annotated members search" }
-            return processAnnotatedMembers(annClass, null, null, useScope, preFilter, consumer)
+            return processAnnotatedMembers(annClass, null, null, useScope, preFilter, false, consumer)
         }
 
         private fun processAnnotatedMembers(
@@ -143,6 +133,7 @@ class KotlinAnnotatedElementsSearcher : QueryExecutor<PsiModifierListOwner, Anno
             explicitProject: Project?,
             useScope: SearchScope,
             preFilter: (KtAnnotationEntry) -> Boolean,
+            approximate: Boolean,
             consumer: (KtDeclaration, KtAnnotationUseSiteTarget?) -> Boolean
         ): Boolean {
             val candidates = ReadAction.nonBlocking(fun(): Collection<SmartPsiElementPointer<KtAnnotationEntry>> {
@@ -150,12 +141,11 @@ class KotlinAnnotatedElementsSearcher : QueryExecutor<PsiModifierListOwner, Anno
                 val project = explicitProject ?: annClass?.project ?: return emptyList()
                 val shortName = StringUtil.getShortName(annotationFQN)
                 // Resolve-free fast path is only available when the search was set up with a concrete PsiClass.
-                val psiBasedClassResolver = annClass?.let { PsiBasedClassResolver.getInstance(it) }
+                val psiBasedClassResolver = if (approximate) null else annClass?.let { PsiBasedClassResolver.getInstance(it) }
 
                 val annotations = if (useScope is GlobalSearchScope) {
                     val scope = KotlinSourceFilterScope.everything(useScope, project)
-                    val entries = KotlinAnnotationsIndex[shortName, project, scope]
-                    entries.filterNot { notKtAnnotationEntry(it) }
+                    KotlinAnnotationsIndex[shortName, project, scope]
                 } else {
                     (useScope as LocalSearchScope).scope.flatMap { it.collectDescendantsOfType<KtAnnotationEntry>() }
                 }
@@ -164,6 +154,7 @@ class KotlinAnnotatedElementsSearcher : QueryExecutor<PsiModifierListOwner, Anno
                 for (elt in annotations) {
                     fun acceptCandidateAnnotation(): Boolean {
                         if (!preFilter(elt)) return false
+                        if (approximate) return true
                         val psiBasedResolveResult = psiBasedClassResolver?.let { resolver ->
                             elt.calleeExpression?.constructorReferenceExpression?.let { ref ->
                                 resolver.canBeTargetReference(ref)
@@ -205,23 +196,6 @@ class KotlinAnnotatedElementsSearcher : QueryExecutor<PsiModifierListOwner, Anno
                 }) {
                     return false
                 }
-            }
-
-            return true
-        }
-
-        @OptIn(kotlin.contracts.ExperimentalContracts::class)
-        private fun notKtAnnotationEntry(found: PsiElement): Boolean {
-            contract {
-                returns(false) implies (found is KtAnnotationEntry)
-            }
-
-            if (found is KtAnnotationEntry) return false
-
-            val faultyContainer = PsiUtilCore.getVirtualFile(found)
-            LOG.error("Non annotation in annotations list: $faultyContainer; element:$found")
-            if (faultyContainer != null) {
-                StubRecoveryService.getInstance().scheduleReindexing(found.project, faultyContainer)
             }
 
             return true

@@ -1,3 +1,4 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
 load("//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
@@ -52,7 +53,7 @@ jvm_library(
         "//plugins/kotlin/project-wizard/idea",
         "//platform/platform-impl:ide-impl",
         "//platform/ide-core",
-        "//plugins/gradle:gradle-common",
+        "//plugins/gradle",
         "//platform/lang-core",
         "//plugins/gradle/java",
         "//java/idea-ui:ui",
@@ -74,11 +75,9 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.projectWizard.gradle` end
 
 ### auto-generated section `iml intellij.kotlin.projectWizard.gradle` start
-exports_files(
-    [
-        "intellij.kotlin.projectWizard.gradle.iml",
-        "resources/intellij.kotlin.projectWizard.gradle.xml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.projectWizard.gradle",
+    descriptors = ["resources/intellij.kotlin.projectWizard.gradle.xml"],
+    target = "gradle",
 )
 ### auto-generated section `iml intellij.kotlin.projectWizard.gradle` end

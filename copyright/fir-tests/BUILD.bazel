@@ -1,5 +1,19 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
+load("@community//plugins/kotlin:kotlin_test_dependencies.bzl", "all_test_dep_targets")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+jps_test(
+    name = "kotlin-copyright-tests_test",
+    data = [
+        "@community//plugins/kotlin/copyright/tests:testData",
+        "@community//plugins/kotlin/idea/tests:testData",
+    ] + all_test_dep_targets,
+    tags = ["kotlin-tests"],
+    runtime_deps = [":kotlin-copyright-tests_test_lib"],
+)
+
+### skip generation section `test intellij.kotlin.copyright.tests`
 
 ### auto-generated section `build intellij.kotlin.copyright.tests` start
 jvm_library(
@@ -35,32 +49,24 @@ jvm_library(
         "@lib//:kotlin-stdlib",
         "//java/testFramework",
         "//plugins/kotlin/base/testFramework",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/tests-common:common-testFramework",
+        "//plugins/kotlin/test-framework",
         "@lib//:kotlinc-kotlin-compiler-tests",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
         "//platform/projectModel-api:projectModel",
         "//platform/core-api:core",
         "//platform/util",
         "//plugins/copyright",
-        "//libraries/junit4",
+        "//libraries/junit6",
+        "//platform/testFramework/junit5",
         "//platform/scratch/plugin",
     ],
 )
 ### auto-generated section `build intellij.kotlin.copyright.tests` end
 
 ### auto-generated section `iml intellij.kotlin.copyright.tests` start
-exports_files(
-    [
-        "intellij.kotlin.copyright.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.copyright.tests",
+    resources = False,
+    target = "kotlin-copyright-tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.copyright.tests` end
-
-### auto-generated section `test intellij.kotlin.copyright.tests` start
-jps_test(
-    name = "kotlin-copyright-tests_test",
-    runtime_deps = [":kotlin-copyright-tests_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.copyright.tests` end

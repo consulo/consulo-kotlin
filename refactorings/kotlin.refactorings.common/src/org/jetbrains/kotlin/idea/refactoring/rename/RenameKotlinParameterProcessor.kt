@@ -7,8 +7,9 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiReference
 import com.intellij.psi.search.SearchScope
 import com.intellij.refactoring.listeners.RefactoringElementListener
-import com.intellij.refactoring.rename.DelegatingHeadlessRenamePsiElementProcessor
 import com.intellij.usageView.UsageInfo
+import com.intellij.util.SmartList
+import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.kotlin.asJava.elements.KtLightParameter
 import org.jetbrains.kotlin.asJava.namedUnwrappedElement
 import org.jetbrains.kotlin.asJava.unwrapped
@@ -22,9 +23,8 @@ import org.jetbrains.kotlin.psi.KtFunction
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtPropertyAccessor
-import org.jetbrains.kotlin.utils.SmartList
 
-class RenameKotlinParameterProcessor : RenameKotlinPsiProcessor(), DelegatingHeadlessRenamePsiElementProcessor {
+class RenameKotlinParameterProcessor : RenameKotlinPsiProcessor() {
     override fun canProcessElement(element: PsiElement): Boolean = when (val original = element.originalElement) {
         is KtDestructuringDeclarationEntry -> original.initializer == null
         is KtParameter -> !original.hasValOrVar() && (
@@ -95,3 +95,20 @@ class RenameKotlinParameterProcessor : RenameKotlinPsiProcessor(), DelegatingHea
         ForeignUsagesRenameProcessor.prepareRenaming(element, newName, allRenames, scope)
     }
 }
+
+/**
+ * The rename on the ModPlan engine of the elements that [RenameKotlinParameterProcessor] renames: a parameter with no `val` or `var`, a
+ * loop parameter, an entry of a destructuring declaration, and the light parameter that a rename from Java gives.
+ *
+ * For example, the parameter `size` of `Base.draw` is renamed to `width`, and the user chose the overrider `Circle.draw` among the
+ * related renames:
+ * ```
+ * open class Base { open fun draw(size: Int) {} }
+ * class Circle : Base() { override fun draw(size: Int) {} }   // chosen
+ * class Square : Base() { override fun draw(size: Int) {} }   // not chosen
+ * // after: width in Base and in Circle, size in Square
+ * ```
+ */
+@ApiStatus.Internal
+class ModPlanKotlinParameterRenameProvider :
+    ModPlanKotlinRenameProvider<RenameKotlinParameterProcessor>(RenameKotlinParameterProcessor())

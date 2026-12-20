@@ -1,5 +1,4 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
-@file:OptIn(UnsafeCastFunction::class)
 
 package org.jetbrains.kotlin.idea.search.refIndex
 
@@ -21,8 +20,10 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.runReadAction
 import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.components.service
+import com.intellij.openapi.components.serviceIfCreated
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.diagnostic.rethrowControlFlowException
+import com.intellij.openapi.extensions.ExtensionNotApplicableException
 import com.intellij.openapi.externalSystem.service.project.manage.ProjectDataImportListener
 import com.intellij.openapi.fileTypes.FileType
 import com.intellij.openapi.module.Module
@@ -30,6 +31,7 @@ import com.intellij.openapi.module.ModuleManager
 import com.intellij.openapi.options.advanced.AdvancedSettings
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectRootManager
+import com.intellij.openapi.startup.ProjectActivity
 import com.intellij.openapi.util.ModificationTracker
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
@@ -50,6 +52,7 @@ import com.intellij.util.Processor
 import com.intellij.util.containers.generateRecursiveSequence
 import com.intellij.util.indexing.StorageException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.annotations.TestOnly
 import org.jetbrains.kotlin.asJava.syntheticAccessors
@@ -62,6 +65,7 @@ import org.jetbrains.kotlin.idea.compiler.configuration.KotlinCompilerWorkspaceS
 import org.jetbrains.kotlin.idea.search.declarationsSearch.HierarchySearchRequest
 import org.jetbrains.kotlin.idea.search.declarationsSearch.searchInheritors
 import org.jetbrains.kotlin.idea.search.refIndex.bta.BtaFileWatcher
+import org.jetbrains.kotlin.idea.util.application.isHeadlessEnvironment
 import org.jetbrains.kotlin.idea.util.application.isUnitTestMode
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name
@@ -76,8 +80,6 @@ import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 import org.jetbrains.kotlin.psi.psiUtil.parameterIndex
-import org.jetbrains.kotlin.utils.addToStdlib.UnsafeCastFunction
-import org.jetbrains.kotlin.utils.addToStdlib.safeAs
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
@@ -141,25 +143,9 @@ class KotlinCompilerReferenceIndexService(private val project: Project, private 
     private fun subscribeToEvents() {
         dirtyScopeHolder.installVFSListener(this)
 
-        val connection = project.messageBus.connect(this)
-        connection.subscribe(BuildManagerListener.TOPIC, object : BuildManagerListener {
-            override fun buildStarted(project: Project, sessionId: UUID, isAutomake: Boolean) {
-                if (project === this@KotlinCompilerReferenceIndexService.project) {
-                    compilationStarted()
-                }
-            }
-
-            override fun buildFinished(project: Project, sessionId: UUID, isAutomake: Boolean) {
-                if (project === this@KotlinCompilerReferenceIndexService.project) {
-                    executeOnBuildThread {
-                        compilationFinished()
-                    }
-                }
-            }
-        })
-
         if (isUnitTestMode()) return
 
+        val connection = project.messageBus.connect(this)
         connection.subscribe(PortableCachesLoadListener.TOPIC, object : PortableCachesLoadListener {
             override fun loadingStarted() {
                 withWriteLock { closeStorage() }
@@ -167,23 +153,22 @@ class KotlinCompilerReferenceIndexService(private val project: Project, private 
         })
 
         // TODO KTIJ-37446 Make Kotlin Compiler Reference Index JPS-agnostic
-        // eager attempt covers reopened projects
-        installBtaFileWatcherIfApplicable()
-        // for first-time project `GradleSettings.linkedProjectsSettings` is still empty,
-        // so we retry once Gradle import registers linked projects
-        connection.subscribe(ProjectDataImportListener.TOPIC, object : ProjectDataImportListener {
-            override fun onImportFinished(projectPath: String?) {
-                installBtaFileWatcherIfApplicable()
-            }
-        })
+        // eager attempt covers a service that a search creates in a reopened project
+        // Note: this needs to run in a different thread to prevent blocking the calling thread when waiting for a read lock
+        // and to allow for cancellation when closing the project.
+        coroutineScope.launch { installBtaFileWatcherIfApplicable() }
     }
 
     /**
      * Installs the BTA file watcher if / when it is applicable for this project; idempotent
      */
-    @ApiStatus.Internal
-    fun installBtaFileWatcherIfApplicable() {
+    private fun installBtaFileWatcherIfApplicable() {
+        if (btaWatcherInstalled.get()) return
         if (!BtaFileWatcher.isApplicable(project)) return
+        installBtaFileWatcher()
+    }
+
+    private fun installBtaFileWatcher() {
         if (!btaWatcherInstalled.compareAndSet(false, true)) return
         BtaFileWatcher(project).watchIn(coroutineScope) { updatedModules ->
             executeOnBuildThread {
@@ -226,6 +211,52 @@ class KotlinCompilerReferenceIndexService(private val project: Project, private 
 
             val service = getInstanceIfEnabled(project) ?: return
             executeOnBuildThread(service::markAsUpToDate)
+        }
+    }
+
+    /**
+     * Sends the build events of the [project] to the service.
+     * The first build creates the service, except in a headless environment.
+     */
+    internal class KCRIBuildManagerListener(private val project: Project) : BuildManagerListener {
+        override fun buildStarted(project: Project, sessionId: UUID, isAutomake: Boolean) {
+            if (project !== this.project || project.isDisposed) return
+            val service = project.serviceIfCreated<KotlinCompilerReferenceIndexService>()
+            if (service == null && isHeadlessEnvironment()) {
+                return
+            }
+            // The service must see the build also when the index is disabled, so that it closes the storage.
+            (service ?: get(project)).compilationStarted()
+        }
+
+        override fun buildFinished(project: Project, sessionId: UUID, isAutomake: Boolean) {
+            if (project !== this.project) return
+            // the service that does not exist at the build start has no build to finish
+            val service = project.serviceIfCreated<KotlinCompilerReferenceIndexService>() ?: return
+            executeOnBuildThread(service::compilationFinished)
+        }
+    }
+
+    /**
+     * Installs the BTA file watcher after an external system import.
+     * In a new project, the BTA CRI applies only after the first Gradle import registers the linked projects.
+     */
+    internal class KCRIProjectDataImportListener(private val project: Project) : ProjectDataImportListener {
+        override fun onImportFinished(projectPath: String?) {
+            installBtaFileWatcherIfApplicable(project)
+        }
+    }
+
+    /**
+     * Installs the BTA file watcher in a reopened project.
+     */
+    internal class KCRIStartupActivity : ProjectActivity {
+        init {
+            if (isUnitTestMode() || isHeadlessEnvironment()) throw ExtensionNotApplicableException.create()
+        }
+
+        override suspend fun execute(project: Project) {
+            installBtaFileWatcherIfApplicable(project)
         }
     }
 
@@ -478,7 +509,7 @@ class KotlinCompilerReferenceIndexService(private val project: Project, private 
         }.orEmpty()
 
     private val compilerReferenceServiceBase: CompilerReferenceServiceBase<*>?
-        get() = CompilerReferenceService.getInstanceIfEnabled(project)?.safeAs<CompilerReferenceServiceBase<*>>()
+        get() = CompilerReferenceService.getInstanceIfEnabled(project) as? CompilerReferenceServiceBase<*>
 
     private val isInsideLibraryScopeThreadLocal = ThreadLocal.withInitial { false }
     private fun isInsideLibraryScope(): Boolean =
@@ -569,6 +600,20 @@ class KotlinCompilerReferenceIndexService(private val project: Project, private 
             return AdvancedSettings.getBoolean("kotlin.compiler.ref.index") && KotlinCompilerWorkspaceSettings.getInstance(project).preciseIncrementalEnabled
         }
 
+        /**
+         * Installs the BTA file watcher if it is applicable for the [project].
+         * The function creates the service only when the index is enabled and the environment is not headless.
+         */
+        @ApiStatus.Internal
+        fun installBtaFileWatcherIfApplicable(project: Project) {
+            val createdService = project.serviceIfCreated<KotlinCompilerReferenceIndexService>()
+            if (createdService != null) {
+                createdService.installBtaFileWatcherIfApplicable()
+            } else if (!isHeadlessEnvironment() && isEnabled(project) && BtaFileWatcher.isApplicable(project)) {
+                get(project).installBtaFileWatcher()
+            }
+        }
+
         private val LOG = logger<KotlinCompilerReferenceIndexService>()
         private val ALL_BUILT_IN_TYPES = StandardClassIds.allBuiltinTypes.map { it.asFqNameString() }
     }
@@ -606,7 +651,7 @@ private fun extractFqNamesFromParameter(parameter: KtParameter): List<FqName>? {
 
 internal val KtParameter.asComponentFunctionName: String?
     get() {
-        if (containingClassOrObject?.safeAs<KtClass>()?.isData() != true) return null
+        if ((containingClassOrObject as? KtClass)?.isData() != true) return null
         val parameterIndex = parameterIndex().takeUnless { it == -1 }?.plus(1) ?: return null
         return "component$parameterIndex"
     }

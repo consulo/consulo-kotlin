@@ -16,7 +16,7 @@ import com.intellij.refactoring.rename.naming.AutomaticRenamer
 import com.intellij.refactoring.rename.naming.AutomaticRenamerFactory
 import com.intellij.usageView.UsageInfo
 import org.jetbrains.annotations.Nls
-import org.jetbrains.kotlin.analysis.api.components.returnType
+import org.jetbrains.kotlin.analysis.api.expressions.returnType
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
 import org.jetbrains.kotlin.analysis.api.types.KaType
@@ -39,7 +39,6 @@ import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtTypeAlias
 import org.jetbrains.kotlin.psi.KtVariableDeclaration
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
-import org.jetbrains.kotlin.utils.addToStdlib.firstIsInstanceOrNull
 
 class AutomaticVariableRenamer(
     klass: PsiNamedElement, // PsiClass or JetClass
@@ -123,7 +122,7 @@ class AutomaticVariableRenamer(
         if (ktElement.containingClassOrObject is KtObjectDeclaration) {
             return null
         }
-        val psiVariable = ktElement.toLightElements().firstIsInstanceOrNull<PsiVariable>()
+        val psiVariable = ktElement.toLightElements().firstNotNullOfOrNull { it as? PsiVariable }
         return if (psiVariable != null) codeStyleManager.getVariableKind(psiVariable) else null
     }
 
@@ -162,6 +161,8 @@ open class AutomaticVariableRenamerFactory : AutomaticRenamerFactory {
     }
 
     override fun getOptionName(): String? = JavaRefactoringBundle.message("rename.variables")
+
+    override fun getOptionId(): String = "renameVariables"
 }
 
 class AutomaticVariableRenamerFactoryForJavaClass : AutomaticVariableRenamerFactory() {

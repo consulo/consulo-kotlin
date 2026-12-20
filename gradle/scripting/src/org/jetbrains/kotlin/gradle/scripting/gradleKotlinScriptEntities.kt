@@ -24,6 +24,7 @@ import org.jetbrains.kotlin.gradle.scripting.definition.GradleScriptDefinition
 import org.jetbrains.kotlin.idea.core.script.asEntity
 import org.jetbrains.kotlin.idea.core.script.configurations.sdkId
 import org.jetbrains.kotlin.idea.core.script.configurations.toVirtualFileUrl
+import org.jetbrains.kotlin.idea.core.script.definitions.templateFingerprint
 import org.jetbrains.kotlin.idea.core.script.getOrCreateScriptConfigurationId
 import org.jetbrains.kotlin.idea.core.script.modules.KotlinScriptEntity
 import org.jetbrains.kotlin.idea.core.script.modules.KotlinScriptLibraryEntity
@@ -39,7 +40,6 @@ import org.jetbrains.kotlin.scripting.resolve.VirtualFileScriptSource
 import org.jetbrains.kotlin.scripting.resolve.adjustByDefinition
 import org.jetbrains.kotlin.scripting.resolve.getScriptCollectedData
 import org.jetbrains.kotlin.scripting.resolve.refineScriptCompilationConfiguration
-import org.jetbrains.kotlin.utils.addIfNotNull
 import java.io.File
 import java.nio.file.Path
 import java.nio.file.Path.of
@@ -107,7 +107,7 @@ internal suspend fun addScripts(
         val configurationWrapper = result.valueOrNull() ?: continue
 
         val dependencies = libraries.register(scriptUrl, configurationWrapper.dependenciesClassPath, configurationWrapper.dependenciesSources)
-        storage addEntity KotlinScriptEntity(scriptUrl, dependencies, entitySource) {
+        storage addEntity KotlinScriptEntity(scriptUrl, dependencies, definition.definitionId, definition.templateFingerprint, entitySource) {
             this.configurationId = configurationWrapper.configuration?.getOrCreateScriptConfigurationId(storage, entitySource)
             this.reports = result.reports.map(ScriptDiagnostic::map).toMutableList()
             this.sdkId = configurationWrapper.configuration?.sdkId
@@ -122,7 +122,7 @@ private fun getRelatedModules(
     contentRootIndex: MutablePrefixTreeMap<Path, ModuleId>
 ): Iterable<ModuleId> {
     return buildSet {
-        addIfNotNull(sourceRootIndex.getAncestorValues(model.virtualFile.toNioPath()).lastOrNull())
+        sourceRootIndex.getAncestorValues(model.virtualFile.toNioPath()).lastOrNull()?.let { add(it) }
         model.sourcePath.mapNotNullTo(this) { contentRootIndex.getAncestorValues(of(it)).lastOrNull() }
         
         if (model.classpathModel != null) {

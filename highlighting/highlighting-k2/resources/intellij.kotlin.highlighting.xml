@@ -18,10 +18,11 @@
     <module name="intellij.kotlin.references"/>
     <module name="intellij.kotlin.searching"/>
     <module name="intellij.kotlin.searching.base"/>
-    <module name="intellij.libraries.kotlinc.analysis.api"/>
-    <module name="intellij.libraries.kotlinc.analysis.api.k2"/>
-    <module name="intellij.libraries.kotlinc.kotlin.compiler.common"/>
-    <module name="intellij.libraries.kotlinc.symbol.light.classes"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.syntax.surface"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.surface"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.implementation"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.implementation.light.classes"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.fir.diagnostics"/>
     <module name="intellij.libraries.markdown"/>
     <module name="intellij.platform.analysis"/>
     <module name="intellij.platform.analysis.impl"/>
@@ -45,6 +46,10 @@
     <extensionPoint
             qualifiedName="org.jetbrains.kotlin.callHighlighterExtension"
             interface="org.jetbrains.kotlin.idea.highlighting.KotlinCallHighlighterExtension"
+            dynamic="true"/>
+    <extensionPoint
+            qualifiedName="org.jetbrains.kotlin.kdocSampleUrlProvider"
+            interface="org.jetbrains.kotlin.idea.highlighting.kdoc.KDocSampleUrlProvider"
             dynamic="true"/>
   </extensionPoints>
 
@@ -89,6 +94,7 @@
   <extensions defaultExtensionNs="org.jetbrains.kotlin">
     <beforeResolveHighlightingVisitor implementation="org.jetbrains.kotlin.idea.highlighting.visitor.ParameterNamesHighlightingExtension"/>
     <beforeResolveHighlightingVisitor implementation="org.jetbrains.kotlin.idea.highlighting.beforeResolve.DeclarationHighlightingExtension"/>
+    <kdocSampleUrlProvider implementation="org.jetbrains.kotlin.idea.highlighting.kdoc.KotlinStdlibSampleUrlProvider"/>
   </extensions>
 
 </idea-plugin>

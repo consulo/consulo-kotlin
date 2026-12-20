@@ -74,8 +74,6 @@ import org.jetbrains.kotlin.j2k.types.isLong
 import org.jetbrains.kotlin.j2k.types.isNull
 import org.jetbrains.kotlin.j2k.types.isShort
 import org.jetbrains.kotlin.j2k.types.isStringType
-import org.jetbrains.kotlin.utils.addToStdlib.cast
-import org.jetbrains.kotlin.utils.addToStdlib.safeAs
 
 /**
  * Converts some JDK method calls to Kotlin stdlib equivalents.
@@ -473,7 +471,7 @@ private class ConversionsHolder(private val symbolProvider: JKSymbolProvider, pr
         Method("java.util.Map.replaceAll") convertTo Method("java.util.Map.replaceAll", canMoveLambdaOutsideParentheses = true),
         Method("java.util.Map.forEach") convertTo CustomExpression { expression ->
             val forEachExpression = expression as JKCallExpression
-            val lambdaArgument = forEachExpression.arguments.arguments.singleOrNull()?.value?.safeAs<JKLambdaExpression>()
+            val lambdaArgument = forEachExpression.arguments.arguments.singleOrNull()?.value as? JKLambdaExpression
                 ?: return@CustomExpression expression
             if (lambdaArgument.parameters.size != 2) return@CustomExpression expression
 
@@ -505,7 +503,7 @@ private class ConversionsHolder(private val symbolProvider: JKSymbolProvider, pr
         Method("java.util.Collection.toArray") convertTo Method("kotlin.collections.toTypedArray") withByArgumentsFilter { it.isEmpty() },
         Method("java.util.Collection.toArray") convertTo Method("kotlin.collections.toTypedArray") withByArgumentsFilter {
             it.singleOrNull()?.let { parameter ->
-                parameter.safeAs<JKCallExpression>()?.identifier?.fqName == "kotlin.arrayOfNulls"
+                (parameter as? JKCallExpression)?.identifier?.fqName == "kotlin.arrayOfNulls"
             } == true
         } withArgumentsProvider { JKArgumentList() },
 
@@ -514,6 +512,10 @@ private class ConversionsHolder(private val symbolProvider: JKSymbolProvider, pr
             "kotlin.collections.MutableCollection.replaceAll",
             canMoveLambdaOutsideParentheses = true
         ),
+        Method("java.util.SequencedCollection.getFirst") convertTo Method("kotlin.collections.first")
+                withFilter { (it as? JKCallExpression)?.identifier?.fqName == "java.util.List.getFirst" },
+        Method("java.util.SequencedCollection.getLast") convertTo Method("kotlin.collections.last")
+                withFilter { (it as? JKCallExpression)?.identifier?.fqName == "java.util.List.getLast" },
         Method("java.util.Map.Entry.getKey") convertTo Field("kotlin.collections.Map.Entry.key"),
         Method("java.util.Map.Entry.getValue") convertTo Field("kotlin.collections.Map.Entry.value"),
 
@@ -661,6 +663,7 @@ private class ConversionsHolder(private val symbolProvider: JKSymbolProvider, pr
         Method("java.lang.String.strip") convertTo Method("kotlin.text.trim") withByArgumentsFilter { it.isEmpty() },
         Method("java.lang.String.stripLeading") convertTo Method("kotlin.text.trimStart") withByArgumentsFilter { it.isEmpty() },
         Method("java.lang.String.stripTrailing") convertTo Method("kotlin.text.trimEnd") withByArgumentsFilter { it.isEmpty() },
+        Method("java.lang.String.formatted") convertTo Method("kotlin.text.format"),
 
         Method("java.lang.String.indexOf")
                 convertTo Method("kotlin.text.indexOf", parameterTypesFqNames = listOf("kotlin.String", "kotlin.Int", "kotlin.Boolean"))
@@ -754,7 +757,7 @@ private class ConversionsHolder(private val symbolProvider: JKSymbolProvider, pr
 
         Method("java.lang.String.concat") convertTo CustomExpression { expression ->
             if (expression !is JKCallExpression) error("Expression should be JKCallExpression")
-            val parent = expression.parent.cast<JKQualifiedExpression>()
+            val parent = expression.parent as JKQualifiedExpression
             val firstArgument = parent::receiver.detached()
             val secondArgument = expression.arguments.arguments.first()::value.detached()
 
@@ -777,7 +780,7 @@ private class ConversionsHolder(private val symbolProvider: JKSymbolProvider, pr
             "kotlin.text.split",
             listOf("kotlin.text.Regex", "kotlin.Int")
         ) andAfter { expression ->
-            val arguments = expression.cast<JKQualifiedExpression>().selector.cast<JKCallExpression>().arguments
+            val arguments = ((expression as JKQualifiedExpression).selector as JKCallExpression).arguments
             val patternArgument = arguments.arguments.first()::value.detached().callOn(
                 symbolProvider.provideMethodSymbol("kotlin.text.toRegex")
             )
@@ -862,7 +865,7 @@ private class ConversionsHolder(private val symbolProvider: JKSymbolProvider, pr
 
         Method("java.lang.String.lines") convertTo CustomExpression { expression ->
             if (expression !is JKCallExpression) error("Expression should be JKCallExpression")
-            val parent = expression.parent.cast<JKQualifiedExpression>()
+            val parent = expression.parent as JKQualifiedExpression
 
             parent::receiver.detached()
                 .callOn(symbolProvider.provideMethodSymbol("kotlin.text.lineSequence"))
@@ -1187,8 +1190,7 @@ private class ConversionsHolder(private val symbolProvider: JKSymbolProvider, pr
     )
 
     private fun isSystemOutCall(expression: JKExpression): Boolean =
-        expression.parent
-            ?.safeAs<JKQualifiedExpression>()
+        (expression.parent as? JKQualifiedExpression)
             ?.receiver
             ?.let { receiver ->
                 when (receiver) {

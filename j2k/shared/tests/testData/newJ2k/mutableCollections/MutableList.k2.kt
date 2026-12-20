@@ -1,5 +1,5 @@
-// ERROR: 'fun <T> MutableList<T>.sort(comparator: Comparator<in T>): Unit' is deprecated. Use sortWith(comparator) instead. Replace with 'this.sortWith(comparator)'.
-// ERROR: Type argument is not within its bounds: type parameter 'T (of fun <T : Comparable<in T!>!> naturalOrder)' must be subtype of 'Comparable<in Double?>!', but actual: 'Double?'.
+// ERROR: DEPRECATION_ERROR
+// ERROR: UPPER_BOUND_VIOLATED
 class J {
     var natural: Comparator<Double?> = Comparator.naturalOrder<Double?>()
 
@@ -30,7 +30,7 @@ class J {
         l9.removeAll(l1)
         l10.removeFirst()
         l11.removeLast()
-        l12.replaceAll { n: Double? -> n!! * n }
+        l12.replaceAll { n -> n!! * n }
         l13.retainAll(l13)
         l14.set(0, 1.0)
     }

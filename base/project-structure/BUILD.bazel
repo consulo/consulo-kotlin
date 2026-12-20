@@ -1,7 +1,15 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
 load("//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
+
+jps_test(
+    name = "kotlin-base-projectStructure-tests_test",
+    tags = ["kotlin-tests"],
+    runtime_deps = [":kotlin-base-projectStructure-tests_test_lib"],
+)
+### skip generation section `test intellij.kotlin.base.projectStructure.tests`
 
 ### auto-generated section `dev intellij.kotlin.base.projectStructure` start
 content_module_jar(module = ":project-structure")
@@ -48,7 +56,12 @@ jvm_library(
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-platform-interface:libraries-kotlinc-kotlin-analysis-api-platform-interface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-light-classes:libraries-kotlinc-kotlin-analysis-api-implementation-light-classes",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-cli-options:libraries-kotlinc-kotlin-analysis-api-implementation-cli-options",
         "//platform/analysis-api:analysis",
         "//platform/core-api:core",
         "//platform/core-impl",
@@ -57,8 +70,6 @@ jvm_library(
         "//platform/platform-impl:ide-impl",
         "//platform/ide-core",
         "//plugins/kotlin/jps/util/runtime",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
-        "//libraries/kotlinc/analysis-api-platform-interface:libraries-kotlinc-analysis-api-platform-interface",
         "//platform/indexing-api:indexing",
         "//jps/model-api:model",
         "//jps/model-serialization",
@@ -85,19 +96,16 @@ jvm_library(
         "//platform/util/jdom",
         "//platform/util:util-ui",
         "//java/java-impl:impl",
-        "//libraries/kotlinc/symbol-light-classes:libraries-kotlinc-symbol-light-classes",
         "//libraries/fastutil",
     ],
 )
 ### auto-generated section `build intellij.kotlin.base.projectStructure` end
 
 ### auto-generated section `iml intellij.kotlin.base.projectStructure` start
-exports_files(
-    [
-        "intellij.kotlin.base.projectStructure.iml",
-        "resources/intellij.kotlin.base.projectStructure.xml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.base.projectStructure",
+    descriptors = ["resources/intellij.kotlin.base.projectStructure.xml"],
+    target = "project-structure",
 )
 ### auto-generated section `iml intellij.kotlin.base.projectStructure` end
 
@@ -136,24 +144,16 @@ jvm_library(
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "//libraries/junit6",
     ],
 )
 ### auto-generated section `build intellij.kotlin.base.projectStructure.tests` end
 
 ### auto-generated section `iml intellij.kotlin.base.projectStructure.tests` start
-exports_files(
-    [
-        "intellij.kotlin.base.projectStructure.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.base.projectStructure.tests",
+    resources = False,
+    target = "kotlin-base-projectStructure-tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.base.projectStructure.tests` end
-
-### auto-generated section `test intellij.kotlin.base.projectStructure.tests` start
-jps_test(
-    name = "kotlin-base-projectStructure-tests_test",
-    runtime_deps = [":kotlin-base-projectStructure-tests_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.base.projectStructure.tests` end

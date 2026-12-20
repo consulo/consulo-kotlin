@@ -28,14 +28,17 @@ import org.jetbrains.kotlin.j2k.tree.JKClass
 import org.jetbrains.kotlin.j2k.tree.JKClassBody
 import org.jetbrains.kotlin.j2k.tree.JKDeclaration
 import org.jetbrains.kotlin.j2k.tree.JKDeclarationStatement
+import org.jetbrains.kotlin.j2k.tree.JKNewExpression
 import org.jetbrains.kotlin.j2k.tree.JKQualifiedExpression
 import org.jetbrains.kotlin.j2k.tree.JKTreeElement
 import org.jetbrains.kotlin.j2k.tree.JKTypeParameterListOwner
+import org.jetbrains.kotlin.j2k.tree.OtherModifier
+import org.jetbrains.kotlin.j2k.tree.hasOtherModifier
+import org.jetbrains.kotlin.j2k.tree.parentOfType
 import org.jetbrains.kotlin.j2k.tree.parents
 import org.jetbrains.kotlin.j2k.types.JKClassType
 import org.jetbrains.kotlin.psi.KtCallableDeclaration
 import org.jetbrains.kotlin.psi.KtFile
-import org.jetbrains.kotlin.utils.addToStdlib.safeAs
 
 class JKSymbolRenderer(private val importStorage: JKImportStorage, project: Project) {
     private val canBeShortenedClassNameCache = CanBeShortenedCache(project)
@@ -71,6 +74,8 @@ class JKSymbolRenderer(private val importStorage: JKImportStorage, project: Proj
 
             symbol.isFromJavaLangPackage() -> fqName
 
+            symbol is JKClassSymbol && owner is JKNewExpression && symbol.isInnerClassCalledInOuterClass(owner) -> name
+
             symbol is JKClassSymbol && isDefaultImportWithoutConflicts(symbol, owner) -> name
 
             symbol is JKClassSymbol && canBeShortenedClassNameCache.canBeShortened(symbol) -> {
@@ -98,6 +103,13 @@ class JKSymbolRenderer(private val importStorage: JKImportStorage, project: Proj
 
             else -> fqName
         }
+    }
+
+    private fun JKClassSymbol.isInnerClassCalledInOuterClass(owner: JKNewExpression): Boolean {
+        val innerClass = (this as? JKUniverseClassSymbol)?.target ?: return false
+        if (!innerClass.hasOtherModifier(OtherModifier.INNER)) return false
+        val outerClass = innerClass.parentOfType<JKClass>() ?: return false
+        return owner.parents().any { it === outerClass }
     }
 
     /**
@@ -178,7 +190,7 @@ class JKSymbolRenderer(private val importStorage: JKImportStorage, project: Proj
             fqName.startsWith(JAVA_LANG_FQ_PREFIX)
 
         private fun JKTreeElement.isSelectorOfQualifiedExpression(): Boolean =
-            parent?.safeAs<JKQualifiedExpression>()?.selector == this
+            (parent as? JKQualifiedExpression)?.selector == this
     }
 }
 

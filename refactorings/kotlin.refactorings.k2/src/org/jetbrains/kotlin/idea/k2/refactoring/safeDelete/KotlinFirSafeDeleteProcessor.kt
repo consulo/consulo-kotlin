@@ -4,7 +4,6 @@ package org.jetbrains.kotlin.idea.k2.refactoring.safeDelete
 import com.intellij.model.SymbolPointer
 import com.intellij.openapi.module.Module
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.util.NlsContexts
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.ElementDescriptionUtil
@@ -20,6 +19,7 @@ import com.intellij.refactoring.modplan.ModPlanChain
 import com.intellij.refactoring.modplan.ModPlanChainBuilder
 import com.intellij.refactoring.modplan.ModPlanEdit
 import com.intellij.refactoring.modplan.ModPlanOptionValues
+import com.intellij.refactoring.modplan.ModPlanQuestion
 import com.intellij.refactoring.modplan.ModPlanRequest
 import com.intellij.refactoring.modplan.ModPlanUiInterpreter
 import com.intellij.refactoring.modplan.safeDelete.ModPlanSafeDeleteOptions
@@ -132,7 +132,7 @@ class KotlinFirSafeDeleteProcessor : SafeDeleteProcessorDelegateBase() {
             val currentElement = chainBuilder.request.subjects().first().element()
                                  ?: return@interpret chainBuilder.passValue(emptyList())
             val currentElementsToDelete = ModPlanSafeDeleteUsageInfoUtil.elementsOf(subjectsToDelete).toList()
-            kotlinElementsToSearch(chainBuilder, currentElement, currentElementsToDelete)
+            kotlinElementsToSearch(chainBuilder, currentElement, currentElementsToDelete, legacyDialogs = true)
         } ?: return null
         if (!finished.answers.get(ModPlanKotlinSafeDeleteOptions.DELETE_EXPECT_ACTUAL)) {
             // A headless plan drops the modifier when it is applied; the legacy flow drops it in prepareForDeletion.
@@ -152,7 +152,7 @@ class KotlinFirSafeDeleteProcessor : SafeDeleteProcessorDelegateBase() {
         usages: Array<out UsageInfo>,
         conflicts: MultiMap<PsiElement, @NlsContexts.DialogMessage String>
     ) {
-        collectKotlinConflicts(element, conflicts, headless = false)
+        collectKotlinConflicts(element, conflicts, headless = false, allElementsToDelete.asList())
     }
 
     override fun preprocessUsages(project: Project, usages: Array<out UsageInfo>): Array<UsageInfo> {
@@ -263,25 +263,18 @@ private fun findOverrideModifiersToDelete(
     if (parameter.getCopyableUserData(REMOVE_OVERRIDES) == null) return
     parameter.putCopyableUserData(REMOVE_OVERRIDES, null)
 
-    val changedDeclarations = allElementsToDelete.mapNotNullTo(HashSet<PsiElement>()) { element ->
-        when (element) {
-            is KtParameter -> element.ownerDeclaration
-            is PsiParameter -> element.declarationScope as? PsiMethod
-            else -> null
-        }
-    }
+    val changedDeclarations = allElementsToDelete.mapNotNullTo(HashSet(), ::parameterOwner)
+    val hierarchy = collectParameterHierarchy(parameter)
 
-    collectParameterHierarchy(parameter).forEach { hierarchyParameter ->
+    hierarchy.forEach { hierarchyParameter ->
         //the declaration the parameter belongs to loses it, the rest of the hierarchy keeps it
         if (hierarchyParameter != parameter && hierarchyParameter in allElementsToDelete) return@forEach
-        val declaration = (hierarchyParameter as? KtParameter)?.ownerDeclaration as? KtCallableDeclaration
-            ?: (hierarchyParameter as? PsiParameter)?.declarationScope as? PsiMethod ?: return@forEach
+        val declaration = parameterOwner(hierarchyParameter) ?: return@forEach
         //`override` survives as long as one overridden declaration is changed the same way as `declaration` itself
         val keepsParameter = declaration !in changedDeclarations
         val losesOverride = analyze(hierarchyParameter) {
-            val overridden = ((declaration as? KtCallableDeclaration)?.symbol as? KaCallableSymbol
-                ?: (declaration as? PsiMethod)?.callableSymbol)?.directlyOverriddenSymbols?.toList().orEmpty()
-            overridden.isNotEmpty() && overridden.all { ((it.psi?.unwrapped ?: it.psi) !in changedDeclarations) != keepsParameter }
+            val overridden = overriddenSymbols(declaration)
+            overridden.firstOrNull() != null && overridden.all { ((it.psi?.unwrapped ?: it.psi) !in changedDeclarations) != keepsParameter }
         }
         if (losesOverride) {
             JavaSafeDeleteDelegate.EP.forLanguage(declaration.language)
@@ -289,6 +282,17 @@ private fun findOverrideModifiersToDelete(
         }
     }
 }
+
+internal fun parameterOwner(element: PsiElement): PsiElement? = when (element) {
+    is KtParameter -> element.ownerDeclaration
+    is PsiParameter -> element.declarationScope as? PsiMethod
+    else -> null
+}
+
+context(_: KaSession)
+private fun overriddenSymbols(declaration: PsiElement): Sequence<KaCallableSymbol> =
+    ((declaration as? KtCallableDeclaration)?.symbol as? KaCallableSymbol
+        ?: (declaration as? PsiMethod)?.callableSymbol)?.allOverriddenSymbols.orEmpty()
 
 private fun findCallsWithContextParameters(
     result: MutableList<in UsageInfo>,
@@ -455,16 +459,34 @@ private fun isPassThroughParameter(
 }
 
 /**
- * @return the text of the question whether to delete the expected declaration, or the parameter in it, together with the actual one;
- * null if [element] is not an actual declaration
+ * @return the question whether to delete the expected declaration, or the parameter in it, together with the actual one; null if
+ * [element] is not an actual declaration
  */
-private fun expectActualNote(element: PsiElement): @Nls String? = when {
+private fun expectActualQuestion(element: PsiElement): ModPlanQuestion.Chooser<Boolean>? = when {
     element !is KtDeclaration -> null
-    element.hasActualModifier() -> KotlinBundle.message("do.you.want.to.delete.expected.declaration.together.with.all.related.actual.ones")
-    element is KtParameter && element.ownerFunction?.hasActualModifier() == true ->
-        KotlinBundle.message("do.you.want.to.delete.this.parameter.in.expected.declaration.and.all.related.actual.ones")
+    element.hasActualModifier() -> expectActualConfirmation(
+        KotlinBundle.message("do.you.want.to.delete.expected.declaration.together.with.all.related.actual.ones"),
+        KotlinBundle.message("delete.the.expected.declaration.and.all.related.actual.ones"),
+        KotlinBundle.message("delete.only.this.actual.declaration"),
+    )
+    element is KtParameter && element.ownerFunction?.hasActualModifier() == true -> expectActualConfirmation(
+        KotlinBundle.message("do.you.want.to.delete.this.parameter.in.expected.declaration.and.all.related.actual.ones"),
+        KotlinBundle.message("delete.this.parameter.in.the.expected.declaration.and.all.related.actual.ones"),
+        KotlinBundle.message("delete.this.parameter.only.in.this.actual.declaration"),
+    )
     else -> null
 }
+
+/**
+ * @return the chooser of [ModPlanKotlinSafeDeleteOptions.DELETE_EXPECT_ACTUAL]: the whole [question], and the answers [yesText] and
+ * [noText]
+ */
+private fun expectActualConfirmation(
+    question: @Nls String,
+    yesText: @Nls String,
+    noText: @Nls String,
+): ModPlanQuestion.Chooser<Boolean> =
+    ModPlanQuestion.Chooser.yesNo(ModPlanKotlinSafeDeleteOptions.DELETE_EXPECT_ACTUAL, question, yesText, noText)
 
 /**
  * The elements to search for the deletion of [element], after the questions whether to delete the base declarations of a function or a
@@ -475,15 +497,17 @@ private fun expectActualNote(element: PsiElement): @Nls String? = when {
  * The provider and the legacy `getElementsToSearch` share this code: the provider goes on with the elements in [ModPlanChain.andThen],
  * and the legacy flow ends with them.
  *
+ * @param legacyDialogs whether the IDE asks about the expected declaration with the message dialog of the legacy flow, not the chooser
  * @return the chain that ends with the elements to search; empty if there is nothing to search
  */
 internal fun kotlinElementsToSearch(
     chainBuilder: ModPlanChainBuilder,
     element: PsiElement,
     allElementsToDelete: Collection<PsiElement>,
+    legacyDialogs: Boolean = false,
 ): ModPlanChain<List<PsiElement>> =
     declarationsToSearch(chainBuilder, element, allElementsToDelete).andThen { afterDeclarations, declarations ->
-        withExpectedActuals(afterDeclarations, declarations)
+        withExpectedActuals(afterDeclarations, declarations, legacyDialogs)
     }
 
 /** @return the chain that ends with [element], its hierarchy or its base declarations, as the questions about them answer */
@@ -524,7 +548,7 @@ private fun declarationsToSearch(
             chainBuilder.passValue(listOf(element))
         }
         else {
-            val superDeclarationsQuestion = KotlinSafeDeleteSuperDeclarationsQuestion(declaration)
+            val superDeclarationsQuestion = KotlinSafeDeleteSuperDeclarationsQuestion(declaration, overridden)
             val declarationSubject = SymbolPointer.of(declaration)
             val overriddenSubjects = overridden.map { SymbolPointer.of(it) }
             chainBuilder.ask(superDeclarationsQuestion) { answered ->
@@ -545,27 +569,26 @@ private fun declarationsToSearch(
 /**
  * Asks whether to delete the expected declaration of an actual one, or the parameter in it.
  *
+ * @param legacyDialogs whether the question is the message dialog of the legacy flow, see [KotlinSafeDeleteConfirmationQuestion]
  * @return the chain that ends with [elements] and their expected and actual declarations
  */
 private fun withExpectedActuals(
     chainBuilder: ModPlanChainBuilder,
     elements: List<PsiElement>,
+    legacyDialogs: Boolean,
 ): ModPlanChain<List<PsiElement>> {
-    val expectActualMessage = elements.firstNotNullOfOrNull { expectActualNote(it) }
-    val expectActualQuestion = if (expectActualMessage == null) {
-        null
+    val expectActualChooser = elements.firstNotNullOfOrNull { expectActualQuestion(it) }
+    val expectActualQuestion = if (legacyDialogs && expectActualChooser != null) {
+        KotlinSafeDeleteConfirmationQuestion(expectActualChooser)
     }
     else {
-        KotlinSafeDeleteConfirmationQuestion(ModPlanKotlinSafeDeleteOptions.DELETE_EXPECT_ACTUAL) { _ ->
-            Messages.showYesNoDialog(expectActualMessage, RefactoringBundle.message("safe.delete.title"), Messages.getQuestionIcon()) ==
-                Messages.YES
-        }
+        expectActualChooser
     }
     val elementSubjects = elements.map { SymbolPointer.of(it) }
     return chainBuilder.ask(expectActualQuestion) { answered ->
         val deleteExpectActual = answered.request.optionValues().get(ModPlanKotlinSafeDeleteOptions.DELETE_EXPECT_ACTUAL)
         answered.passValue(ModPlanSafeDeleteUsageInfoUtil.elementsOf(elementSubjects).flatMap { declaration ->
-            if (declaration is KtDeclaration && (deleteExpectActual || expectActualNote(declaration) == null)) {
+            if (declaration is KtDeclaration && (deleteExpectActual || expectActualQuestion(declaration) == null)) {
                 ExpectActualUtils.withExpectedActuals(declaration)
             }
             else {
@@ -578,37 +601,82 @@ private fun withExpectedActuals(
 /**
  * @param headless true analyzes on the current background thread, instead of under a modal progress on EDT.
  */
-internal fun collectKotlinConflicts(element: PsiElement, conflicts: MultiMap<PsiElement, @NlsContexts.DialogMessage String>, headless: Boolean) {
-    if (element is KtNamedFunction || element is KtProperty) {
-        val ktClass = element.getNonStrictParentOfType<KtClass>()
-        if (ktClass == null || ktClass.body != element.parent) return
+internal fun collectKotlinConflicts(
+    element: PsiElement,
+    conflicts: MultiMap<PsiElement, @NlsContexts.DialogMessage String>,
+    headless: Boolean,
+    deletedElements: Collection<PsiElement>,
+) {
+    when (element) {
+        is KtParameter -> {
+            if (headless) {
+                collectParameterConflicts(element, deletedElements, conflicts)
+            } else {
+                analyzeInModalWindow(element, RefactoringBundle.message("detecting.possible.conflicts")) {
+                    collectParameterConflicts(element, deletedElements, conflicts)
+                }
+            }
+        }
 
-        val modifierList = ktClass.modifierList
-        if (modifierList != null && modifierList.hasModifier(KtTokens.ABSTRACT_KEYWORD)) return
+        is KtNamedFunction, is KtProperty -> {
+            val ktClass = element.getNonStrictParentOfType<KtClass>()
+            if (ktClass == null || ktClass.body != element.parent) return
 
-        val declaration = element as KtDeclaration
-        if (headless) {
-            analyze(declaration) { collectImplementsConflicts(declaration, conflicts) }
-        } else {
-            analyzeInModalWindow(declaration, RefactoringBundle.message("detecting.possible.conflicts")) {
-                collectImplementsConflicts(declaration, conflicts)
+            val modifierList = ktClass.modifierList
+            if (modifierList != null && modifierList.hasModifier(KtTokens.ABSTRACT_KEYWORD)) return
+
+            val declaration = element as KtDeclaration
+            if (headless) {
+                analyze(declaration) { collectImplementsConflicts(declaration, conflicts) }
+            } else {
+                analyzeInModalWindow(declaration, RefactoringBundle.message("detecting.possible.conflicts")) {
+                    collectImplementsConflicts(declaration, conflicts)
+                }
             }
         }
     }
 }
 
 context(_: KaSession)
-private fun collectImplementsConflicts(element: KtDeclaration, conflicts: MultiMap<PsiElement, @NlsContexts.DialogMessage String>) {
-    (element.symbol as? KaCallableSymbol)?.allOverriddenSymbols
-        ?.filter { it.modality == KaSymbolModality.ABSTRACT }
-        ?.mapNotNull { it.psi }
-        ?.forEach {
-            val message = KotlinK2RefactoringsBundle.message("safe.delete.implements.conflict.message",
-                ElementDescriptionUtil.getElementDescription(element, RefactoringDescriptionLocation.WITH_PARENT),
-                ElementDescriptionUtil.getElementDescription(it, RefactoringDescriptionLocation.WITH_PARENT)
-            )
-            conflicts.putValue(it, StringUtil.capitalize(message))
+internal fun collectImplementsConflicts(
+    element: KtDeclaration,
+    conflicts: MultiMap<PsiElement, @NlsContexts.DialogMessage String>,
+    changedDeclarations: Set<PsiElement> = emptySet(),
+) {
+    fun inheritsImplementation(symbol: KaCallableSymbol): Boolean {
+        return symbol.directlyOverriddenSymbols.all { overridden ->
+            if ((overridden.psi?.unwrapped ?: overridden.psi) in changedDeclarations) {
+                inheritsImplementation(overridden)
+            } else {
+                when (overridden.modality) {
+                    KaSymbolModality.ABSTRACT -> false
+                    KaSymbolModality.FINAL, KaSymbolModality.OPEN, KaSymbolModality.SEALED -> true
+                }
+            }
         }
+    }
+    val symbol = element.symbol as? KaCallableSymbol ?: return
+    if (!element.hasModifier(KtTokens.OVERRIDE_KEYWORD)) return
+    val classSymbol = symbol.containingDeclaration as? KaClassSymbol ?: return
+    val modality = classSymbol.modality
+    if (modality == KaSymbolModality.ABSTRACT || modality == KaSymbolModality.SEALED) return
+    if (!inheritsImplementation(symbol)) {
+        symbol.allOverriddenSymbols
+            .filter {
+                when (it.modality) {
+                    KaSymbolModality.ABSTRACT -> (it.psi?.unwrapped ?: it.psi) !in changedDeclarations
+                    KaSymbolModality.FINAL, KaSymbolModality.OPEN, KaSymbolModality.SEALED -> false
+                }
+            }
+            .mapNotNull { it.psi }
+            .forEach {
+                val message = KotlinK2RefactoringsBundle.message("safe.delete.implements.conflict.message",
+                    ElementDescriptionUtil.getElementDescription(element, RefactoringDescriptionLocation.WITH_PARENT),
+                    ElementDescriptionUtil.getElementDescription(it, RefactoringDescriptionLocation.WITH_PARENT)
+                )
+                conflicts.putValue(it, StringUtil.capitalize(message))
+            }
+    }
 }
 
 /** Drops `actual` as [prepareKotlinForDeletion] does after the user refused to delete the parameter in the expected declaration. */

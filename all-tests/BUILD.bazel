@@ -1,3 +1,5 @@
+load("@community//build:jps_module.bzl", "jps_module")
+load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 
 ### auto-generated section `build intellij.kotlin.tests` start
@@ -5,14 +7,14 @@ jvm_library(
     name = "tests_test_lib",
     testonly = True,
     srcs = glob(
-        [],
+        [
+            "testSrc/**/*.kt",
+            "testSrc/**/*.java",
+            "testSrc/**/*.form",
+        ],
         allow_empty = True,
     ),
     module_name = "intellij.kotlin.tests",
-    resource_strip_prefix = "testResources",
-    resources = glob(
-        ["testResources/**/*"],
-    ),
     visibility = ["//visibility:public"],
     runtime_deps = [
         # do not sort,
@@ -35,7 +37,7 @@ jvm_library(
         "//plugins/kotlin/tests-from-compiler:tests-from-compiler_test_lib",
         "//plugins/kotlin/i18n/tests:tests_test_lib",
         "//plugins/kotlin/util/test-generator-api:test-generator-api_test_lib",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
+        "//plugins/kotlin/tests-common:common-testFramework",
         "//plugins/kotlin/code-insight/inspections-k2/tests:tests_test_lib",
         "//plugins/kotlin/code-insight/intentions-k2/tests:tests_test_lib",
         "//plugins/kotlin/code-insight/structural-search-k2/tests:tests_test_lib",
@@ -64,8 +66,8 @@ jvm_library(
         "//plugins/kotlin/gradle/gradle-java/k2:kotlin-gradle-java",
         "//plugins/kotlin/lombok/tests:tests_test_lib",
         "//plugins/kotlin/base/project-structure",
-        "//plugins/junit/kotlin-tests-k2:kotlin-tests-k2_test_lib",
-        "//jvm/jvm-analysis-kotlin-tests-k2:analysis-kotlin-tests-k2_test_lib",
+        "//plugins/junit/kotlin-tests:kotlin-tests_test_lib",
+        "//jvm/jvm-analysis-kotlin-tests:analysis-kotlin-tests_test_lib",
         "//plugins/kotlin/uast/uast-kotlin-idea-fir/tests:tests_test_lib",
         "//plugins/kotlin/features-trainer/tests:tests_test_lib",
         "//plugins/kotlin/base/fir/project-structure",
@@ -74,7 +76,7 @@ jvm_library(
         "//plugins/kotlin/base/scripting/scripting",
         "//plugins/kotlin/grazie/intellij.kotlin.grazie.tests:kotlin-grazie-tests_test_lib",
         "//plugins/kotlin/intellij.kotlin.base.test:base-test_test_lib",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/test-framework",
         "//plugins/kotlin/base/indices/tests:tests_test_lib",
         "//plugins/kotlin/coverage/tests:tests_test_lib",
         "//plugins/kotlin/maven/tests:tests_test_lib",
@@ -86,7 +88,7 @@ jvm_library(
         "//plugins/kotlin/base/scripting/scripting:kotlin-base-scripting-tests_test_lib",
         "//plugins/kotlin/base/scripting/scripting.main.kts:kotlin-base-scripting-main-kts-tests_test_lib",
         "//plugins/kotlin/code-insight/kotlin.code-insight.k2:kotlin-codeInsight-tests_test_lib",
-        "//plugins/kotlin/fir/testFramework:testFramework_test_lib",
+        "//plugins/kotlin/fir/testFramework",
         "//plugins/kotlin/code-insight/line-markers:kotlin-codeInsight-lineMarkers-tests_test_lib",
         "//plugins/kotlin/code-insight/live-templates-k2:kotlin-codeInsight-liveTemplates-tests_test_lib",
         "//plugins/kotlin/code-insight/postfix-templates:kotlin-codeInsight-postfixTemplates-tests_test_lib",
@@ -110,15 +112,14 @@ jvm_library(
         "//plugins/kotlin/gradle/gradle/tests:tests_test_lib",
         "//plugins/kotlin/gradle/gradle-tooling/tests:tests_test_lib",
         "//plugins/kotlin/jvm-debugger/eval4j:kotlin-jvm-debugger-eval4j-tests_test_lib",
-        "//plugins/kotlin/jvm-debugger/test/compose/testFramework:testFramework_test_lib",
-        "//plugins/kotlin/jvm-debugger/test/parcelize/testFramework:testFramework_test_lib",
-        "//plugins/kotlin/jvm-debugger/test/k2/testFramework:testFramework_test_lib",
+        "//plugins/kotlin/jvm-debugger/test/compose/testFramework",
+        "//plugins/kotlin/jvm-debugger/test/parcelize/testFramework",
+        "//plugins/kotlin/jvm-debugger/test/k2/testFramework",
         "//plugins/kotlin/native/tests:tests_test_lib",
         "//plugins/kotlin/onboarding-gradle:onboarding-gradle-tests_test_lib",
         "//plugins/kotlin/onboarding:onboarding-tests_test_lib",
         "//plugins/kotlin/uast/uast-kotlin-base/tests:tests_test_lib",
         "//plugins/kotlin/mcp:mcp-tests_test_lib",
-        "//plugins/kotlin/uast/uast-kotlin-idea-base/tests:tests_test_lib",
         "//plugins/kotlin/completion/tests-shared:kotlin-completion-tests-shared_test_lib",
         "//plugins/kotlin/gradle/gradle-java/tests.shared:tests.shared_test_lib",
         "//plugins/kotlin/gradle/gradle-java/tests.shared:kotlin-gradle-gradle-java-tests-shared-tests_test_lib",
@@ -130,16 +131,24 @@ jvm_library(
         "//plugins/kotlin/fir/tests/gradle:gradle_test_lib",
         "//plugins/kotlin/gradle/gradle-java/tests.shared/functional:functional_test_lib",
         "//plugins/kotlin/project-wizard/tests/gradle:gradle_test_lib",
-        "//plugins/kotlin/jvm-debugger/testFramework:testFramework_test_lib",
+        "//plugins/kotlin/maven/tests-shared:kotlin-maven-tests-shared_test_lib",
+        "//plugins/kotlin/project-wizard/tests-shared:kotlin-project-wizard-tests-shared_test_lib",
+        "//plugins/kotlin/jvm-debugger/testFramework",
     ],
 )
 ### auto-generated section `build intellij.kotlin.tests` end
 
 ### auto-generated section `iml intellij.kotlin.tests` start
-exports_files(
-    [
-        "intellij.kotlin.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.tests",
+    resources = False,
+    target = "tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.tests` end
+
+### auto-generated section `test intellij.kotlin.tests` start
+jps_test(
+    name = "tests_test",
+    runtime_deps = [":tests_test_lib"],
+)
+### auto-generated section `test intellij.kotlin.tests` end

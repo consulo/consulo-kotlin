@@ -32,7 +32,7 @@ import org.intellij.lang.annotations.Language
 import org.jdom.Element
 import org.jetbrains.annotations.NonNls
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.components.returnType
+import org.jetbrains.kotlin.analysis.api.expressions.returnType
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.analysis.api.types.allSupertypes
@@ -350,7 +350,7 @@ abstract class PropertyNameInspectionBase protected constructor(
 
             private && (containingClassOrObject is KtObjectDeclaration || isFromCompanionBlock) -> PropertyKind.OBJECT_PRIVATE
 
-            !private && (containingClassOrObject is KtObjectDeclaration) || isTopLevel -> PropertyKind.OBJECT_OR_TOP_LEVEL
+            !private && (containingClassOrObject is KtObjectDeclaration || isFromCompanionBlock) || isTopLevel -> PropertyKind.OBJECT_OR_TOP_LEVEL
 
             private -> PropertyKind.PRIVATE
 

@@ -1,3 +1,4 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
@@ -6,11 +7,9 @@ load("//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_mod
 jps_test(
     name = "kotlin-jvm-debugger-eval4j-tests_test",
     timeout = "short",
-    env = {"JB_TEST_FILTER": "org.jetbrains.eval4j.test.Eval4jTest"},
     tags = ["community-aggregator"],
     runtime_deps = [
         ":kotlin-jvm-debugger-eval4j-tests_test_lib",
-        "//:main",
     ],
 )
 ### skip generation section `test intellij.kotlin.jvm.debugger.eval4j.tests`
@@ -57,7 +56,9 @@ jvm_library(
     runtime_deps = [
         # do not sort,
         "//platform/core-api:core",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
+        "//libraries/kotlinc/kotlin-build-common:libraries-kotlinc-kotlin-build-common",
+        "//libraries/kotlinc/kotlin-daemon-client:libraries-kotlinc-kotlin-daemon-client",
     ],
     deps = [
         # do not sort,
@@ -71,12 +72,10 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.jvm.debugger.eval4j` end
 
 ### auto-generated section `iml intellij.kotlin.jvm.debugger.eval4j` start
-exports_files(
-    [
-        "intellij.kotlin.jvm.debugger.eval4j.iml",
-        "resources/intellij.kotlin.jvm.debugger.eval4j.xml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.jvm.debugger.eval4j",
+    descriptors = ["resources/intellij.kotlin.jvm.debugger.eval4j.xml"],
+    target = "eval4j",
 )
 ### auto-generated section `iml intellij.kotlin.jvm.debugger.eval4j` end
 
@@ -99,7 +98,7 @@ jvm_library(
         # do not sort,
         "@lib//:kotlin-stdlib",
         "//libraries/asm",
-        "//libraries/junit4",
+        "//libraries/junit6",
         "//java/debugger/impl",
         "//plugins/kotlin/jvm-debugger/eval4j",
     ],
@@ -107,10 +106,9 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.jvm.debugger.eval4j.tests` end
 
 ### auto-generated section `iml intellij.kotlin.jvm.debugger.eval4j.tests` start
-exports_files(
-    [
-        "intellij.kotlin.jvm.debugger.eval4j.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.jvm.debugger.eval4j.tests",
+    resources = False,
+    target = "kotlin-jvm-debugger-eval4j-tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.jvm.debugger.eval4j.tests` end

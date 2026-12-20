@@ -1,5 +1,16 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
+load("@community//plugins/kotlin:kotlin_test_dependencies.bzl", "all_test_dep_targets")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+jps_test(
+    name = "kotlin-base-plugin-tests_test",
+    data = all_test_dep_targets,
+    tags = ["kotlin-tests"],
+    runtime_deps = [":kotlin-base-plugin-tests_test_lib"],
+)
+
+### skip generation section `test intellij.kotlin.base.plugin.tests`
 
 ### auto-generated section `build intellij.kotlin.base.plugin.tests` start
 jvm_library(
@@ -30,7 +41,8 @@ jvm_library(
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/junit4",
+        "//libraries/junit6",
+        "//platform/testFramework/junit5",
         "//platform/testFramework",
         "//platform/core-api:core",
         "//platform/core-impl",
@@ -39,30 +51,23 @@ jvm_library(
         "//platform/util:util-ui",
         "//plugins/kotlin/base/plugin",
         "//plugins/kotlin/base/compiler-configuration",
+        "//plugins/kotlin/base/jps",
+        "//java/compiler/impl",
         "//aether-dependency-resolver",
         "//java/openapi:java",
         "//platform/util/jdom",
         "//jps/model-api:model",
         "//jps/model-serialization",
         "//plugins/kotlin/jps/util/runtime",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
         "//platform/projectModel-api:projectModel",
     ],
 )
 ### auto-generated section `build intellij.kotlin.base.plugin.tests` end
 
 ### auto-generated section `iml intellij.kotlin.base.plugin.tests` start
-exports_files(
-    [
-        "intellij.kotlin.base.plugin.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.base.plugin.tests",
+    resources = False,
+    target = "kotlin-base-plugin-tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.base.plugin.tests` end
-
-### auto-generated section `test intellij.kotlin.base.plugin.tests` start
-jps_test(
-    name = "kotlin-base-plugin-tests_test",
-    runtime_deps = [":kotlin-base-plugin-tests_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.base.plugin.tests` end

@@ -1,6 +1,26 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
+load("@community//plugins/kotlin:kotlin_test_dependencies.bzl", "all_test_dep_targets")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
+
+filegroup(
+    name = "testData",
+    srcs = glob(["testData/**"]),
+    visibility = ["//visibility:public"],
+)
+
+jps_test(
+    name = "tests_test",
+    data = [
+        "@community//plugins/kotlin/idea/tests:testData",
+        "@community//plugins/kotlin/injection/k2/tests:testData",
+    ] + all_test_dep_targets,
+    tags = ["kotlin-tests"],
+    runtime_deps = [":tests_test_lib"],
+)
+
+### skip generation section `test intellij.kotlin.injection.tests`
 
 ### auto-generated section `build intellij.kotlin.injection.tests` start
 create_kotlinc_options(
@@ -41,6 +61,7 @@ jvm_library(
         "//plugins/markdown/fenceInjection",
         "//plugins/markdown/core/frontend",
         "//json/plugin",
+        "//xml/relaxng",
         "//plugins/yaml/plugin",
     ],
     deps = [
@@ -50,37 +71,41 @@ jvm_library(
         "//platform/analysis-api:analysis",
         "//platform/editor-ui-api:editor-ui",
         "//platform/ide-core",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/test-framework",
         "//plugins/kotlin/injection/base/tests:tests_test_lib",
         "//plugins/kotlin/fir/tests:tests_test_lib",
         "//platform/testFramework",
         "//plugins/kotlin/base/plugin",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
+        "//plugins/kotlin/tests-common:common-testFramework",
         "//plugins/kotlin/base/testFramework",
         "//java/testFramework",
         "//java/java-psi-api:psi",
+        "//java/java-indexing-api:indexing",
+        "//java/langInjection",
         "@lib//:kotlinc-kotlin-compiler-tests",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//plugins/kotlin/base/code-insight",
         "//plugins/kotlin/intellij.kotlin.base.test:base-test_test_lib",
-        "//libraries/junit4",
+        "//libraries/junit6",
+        "//platform/testFramework/junit5",
+        "//platform/testFramework/common",
+        "//libraries/kotlinx/coroutines/core",
+        "//libraries/assertj-core",
+        "//xml/xml-parser:parser",
+        "//RegExpSupport:regexp",
+        "//plugins/IntelliLang:langInjection",
+        "//plugins/IntelliLang/backend",
+        "//platform/projectModel-api:projectModel",
         "//platform/scratch/plugin",
     ],
 )
 ### auto-generated section `build intellij.kotlin.injection.tests` end
 
 ### auto-generated section `iml intellij.kotlin.injection.tests` start
-exports_files(
-    [
-        "intellij.kotlin.injection.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.injection.tests",
+    resources = False,
+    target = "tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.injection.tests` end
-
-### auto-generated section `test intellij.kotlin.injection.tests` start
-jps_test(
-    name = "tests_test",
-    runtime_deps = [":tests_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.injection.tests` end

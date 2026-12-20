@@ -13,14 +13,10 @@ import com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.expressions.expressionType
 import org.jetbrains.kotlin.analysis.api.fir.diagnostics.KaFirDiagnostic
-import org.jetbrains.kotlin.analysis.api.renderer.base.annotations.KaRendererAnnotationsFilter
-import org.jetbrains.kotlin.analysis.api.renderer.declarations.bodies.KaParameterDefaultValueRenderer
-import org.jetbrains.kotlin.analysis.api.renderer.declarations.impl.KaDeclarationRendererForSource
-import org.jetbrains.kotlin.analysis.api.renderer.declarations.modifiers.renderers.KaRendererKeywordFilter
-import org.jetbrains.kotlin.analysis.api.renderer.declarations.renderers.callables.KaConstructorSymbolRenderer
-import org.jetbrains.kotlin.analysis.api.renderer.declarations.renderers.callables.KaNamedFunctionSymbolRenderer
-import org.jetbrains.kotlin.analysis.api.renderer.declarations.renderers.classifiers.KaNamedClassSymbolRenderer
-import org.jetbrains.kotlin.analysis.api.renderer.render
+import org.jetbrains.kotlin.analysis.api.rendering.KaPiece
+import org.jetbrains.kotlin.analysis.api.rendering.KaRenderer
+import org.jetbrains.kotlin.analysis.api.rendering.pushEmpty
+import org.jetbrains.kotlin.analysis.api.rendering.renderToString
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaDeclarationSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
@@ -28,6 +24,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.containingSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.isDeprecated
 import org.jetbrains.kotlin.analysis.api.types.KaStandardTypeClassIds
 import org.jetbrains.kotlin.analysis.api.types.classId
+import org.jetbrains.kotlin.idea.base.analysis.api.utils.allowAnalysisFromWriteActionInEdt
 import org.jetbrains.kotlin.idea.base.resources.KotlinBundle
 import org.jetbrains.kotlin.idea.codeinsight.api.applicators.fixes.KotlinQuickFixFactory.IntentionBased
 import org.jetbrains.kotlin.idea.codeinsight.api.classic.quickfixes.CleanupFix
@@ -46,6 +43,15 @@ import org.jetbrains.kotlin.idea.refactoring.inline.codeInliner.buildCodeToInlin
 import org.jetbrains.kotlin.idea.refactoring.inline.codeInliner.saveCommentsFromSurroundings
 import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.idea.util.application.isDispatchThread
+import org.jetbrains.kotlin.idea.util.tryResolveSymbolsCallFirst
+import org.jetbrains.kotlin.idea.util.withCompactClassSignature
+import org.jetbrains.kotlin.idea.util.withCompactConstructorSignature
+import org.jetbrains.kotlin.idea.util.withCompactFunctionSignature
+import org.jetbrains.kotlin.idea.util.withShortNames
+import org.jetbrains.kotlin.idea.util.withValueParameterTypesAndVararg
+import org.jetbrains.kotlin.idea.util.withoutAnnotations
+import org.jetbrains.kotlin.idea.util.withoutDeclarationKeywords
+import org.jetbrains.kotlin.idea.util.withoutModifiers
 import org.jetbrains.kotlin.psi.KtArrayAccessExpression
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -118,24 +124,23 @@ internal object DeprecationFixFactory {
 
         val replaceWithData = fetchReplaceWithPattern(deprecatedSymbol) ?: return emptyList()
 
-        val renderer = KaDeclarationRendererForSource.WITH_SHORT_NAMES.with {
-            modifiersRenderer = modifiersRenderer.with {
-                keywordsRenderer = keywordsRenderer.with { keywordFilter = KaRendererKeywordFilter.NONE }
-            }
-            namedClassRenderer = KaNamedClassSymbolRenderer.AS_SOURCE_WITHOUT_PRIMARY_CONSTRUCTOR
-            parameterDefaultValueRenderer = KaParameterDefaultValueRenderer.NO_DEFAULT_VALUE
-            constructorRenderer = KaConstructorSymbolRenderer.AS_RAW_SIGNATURE
-            namedFunctionRenderer = KaNamedFunctionSymbolRenderer.AS_RAW_SIGNATURE
-            annotationRenderer = annotationRenderer.with {
-                annotationFilter = KaRendererAnnotationsFilter.NONE
-            }
-            keywordsRenderer = keywordsRenderer.with { keywordFilter = KaRendererKeywordFilter.NONE }
-        }
-        val text = KotlinBundle.message("replace.usages.of.0.in.whole.project", deprecatedSymbol.render(renderer))
+        val text = KotlinBundle.message("replace.usages.of.0.in.whole.project", SIGNATURE_RENDERER.renderToString(deprecatedSymbol))
         return listOf(
             DeprecatedSymbolUsageFix(expression, replaceWithData),
             DeprecatedSymbolUsageInWholeProjectFix(expression, replaceWithData, text)
         )
+    }
+
+    /** Renders a declaration as a bare signature, for use in the quick-fix presentation text. */
+    private val SIGNATURE_RENDERER: KaRenderer = KaRenderer.withShortNames.copy {
+        withoutAnnotations()
+        withoutDeclarationKeywords()
+        withoutModifiers()
+        withValueParameterTypesAndVararg()
+        withCompactFunctionSignature()
+        withCompactConstructorSignature()
+        withCompactClassSignature()
+        pushEmpty(KaPiece.ValueParameterDefaultValue)
     }
 }
 
@@ -213,7 +218,7 @@ abstract class DeprecatedSymbolUsageFixBase(
             isUnitType: Boolean?,
         ): UsageReplacementStrategy? {
 
-            val target = element.mainReference.resolve()?.let { it.navigationElement ?: it }
+            val target = targetPsiElement(element, forNavigation = true)
             when (target) {
                 is KtPrimaryConstructor, is KtClassLikeDeclaration -> {
                     val project = element.project
@@ -261,6 +266,14 @@ abstract class DeprecatedSymbolUsageFixBase(
             }
         }
 
+        fun targetPsiElement(element: KtReferenceExpression?, forNavigation: Boolean): PsiElement? {
+            if (element == null) return null
+            return allowAnalysisFromWriteActionInEdt(element) {
+                val psi = element.tryResolveSymbolsCallFirst().singleOrNull()?.psi
+                psi?.navigationElement?.takeIf { forNavigation } ?: psi
+            }
+        }
+
         private fun createReplacement(
             target: KtDeclaration,
             element: KtReferenceExpression,
@@ -272,7 +285,7 @@ abstract class DeprecatedSymbolUsageFixBase(
 
             val expression = createReplacementExpression(project, replaceWith, context) ?: return null
 
-            return buildCodeToInline(target, expression, isUnitType != false, null, object : CodeToInlineBuilder(original = target, replaceWith.imports) {
+            return buildCodeToInline(target, expression, isUnitType != false, object : CodeToInlineBuilder(original = target, replaceWith.imports) {
                 override fun saveComments(codeToInline: MutableCodeToInline, contextDeclaration: KtDeclaration) {}
             })
         }

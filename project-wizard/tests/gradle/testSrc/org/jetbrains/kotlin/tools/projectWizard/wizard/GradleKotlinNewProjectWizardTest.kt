@@ -8,6 +8,7 @@ import com.intellij.gradle.testFramework.projectInfo.settingsFile
 import com.intellij.gradle.testFramework.projectInfo.simpleJavaRootModuleInfo
 import com.intellij.gradle.toolingExtension.util.GradleVersionUtil
 import com.intellij.ide.projectWizard.NewProjectWizardConstants.Language.KOTLIN
+import com.intellij.ide.projectWizard.ProjectWizardJdkIntent
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.externalSystem.service.execution.ExternalSystemJdkUtil
@@ -28,6 +29,7 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.kotlin.idea.test.KotlinTestUtils.getCurrentProcessJdkHome
 import org.jetbrains.kotlin.tools.projectWizard.gradle.isLessOrEqualToMaxJvmTarget
 import org.jetbrains.plugins.gradle.frameworkSupport.GradleDsl
+import org.jetbrains.plugins.gradle.service.project.wizard.isSupportedByKotlinJvmTarget
 import org.jetbrains.plugins.gradle.util.GradleConstants.SYSTEM_ID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -315,7 +317,10 @@ class GradleKotlinNewProjectWizardTest : GradleKotlinNewProjectWizardTestCase() 
             GradleVersionUtil.isGradleAtLeast(gradleVersion, "9.6.0") -> "2.3.21"
             GradleVersionUtil.isGradleAtLeast(gradleVersion, "9.5.0") -> "2.3.20"
             GradleVersionUtil.isGradleAtLeast(gradleVersion, "9.4.0") -> "2.3.0"
-            else -> "2.2.21"
+            GradleVersionUtil.isGradleAtLeast(gradleVersion, "9.3.0") -> "2.2.21"
+            GradleVersionUtil.isGradleAtLeast(gradleVersion, "9.2.0") -> "2.2.20"
+            GradleVersionUtil.isGradleAtLeast(gradleVersion, "9.0.0") -> "2.2.0"
+            else -> "2.0.21"
         }
         val versionTomlContent = """
             |[versions]
@@ -404,6 +409,15 @@ class GradleKotlinNewProjectWizardTest : GradleKotlinNewProjectWizardTestCase() 
 
     @Test
     fun testSdkFilterForUnsupportedVersion() {
-        assertFalse(JavaSdkVersion.JDK_27.isLessOrEqualToMaxJvmTarget())
+        assertFalse(JavaSdkVersion.JDK_29.isLessOrEqualToMaxJvmTarget())
+    }
+
+    @Test
+    fun testDetectedJdkCompatibilityCheckDoesNotRegisterSdk() {
+        val jdkTable = ProjectJdkTable.getInstance()
+        val registeredSdks = jdkTable.allJdks.toSet()
+        val detectedJdk = ProjectWizardJdkIntent.DetectedJdk("27", getCurrentProcessJdkHome().toString(), false)
+        assertFalse(detectedJdk.isSupportedByKotlinJvmTarget(26))
+        assertEquals(registeredSdks, jdkTable.allJdks.toSet())
     }
 }

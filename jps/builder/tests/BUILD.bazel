@@ -1,4 +1,6 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
+load("@community//plugins/kotlin:kotlin_test_dependencies.bzl", "all_test_dep_targets")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 
 # The overlay of the published test data of the Kotlin repository
@@ -11,11 +13,24 @@ filegroup(
     visibility = ["//visibility:public"],
 )
 
+# The generated tests, for the up-to-date check under Bazel
+filegroup(
+    name = "test-gen",
+    srcs = glob(
+        ["test-gen/**"],
+        allow_empty = True,
+    ),
+    visibility = ["//visibility:public"],
+)
+
 jps_test(
     name = "tests_test",
     data = [
+        ":test-gen",
         ":testData",
-    ],
+    ] + all_test_dep_targets,
+    sandbox = True,
+    tags = ["kotlin-jps-builder-tests"],
     runtime_deps = [":tests_test_lib"],
 )
 ### skip generation section `test intellij.kotlin.builder.jps.tests`
@@ -35,20 +50,14 @@ jvm_library(
         allow_empty = True,
     ),
     module_name = "intellij.kotlin.builder.jps.tests",
-    resource_strip_prefix = "testResources",
-    resources = glob(
-        ["testResources/**/*"],
-    ),
     visibility = ["//visibility:public"],
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/junit4",
         "//libraries/junit6",
         "//plugins/kotlin/jps/builder:kotlin-builder-jps",
         "//plugins/kotlin/jps/util/runtime",
         "//jps/jps-builders:build",
-        "//jps/jps-builders:build-tests_test_lib",
         "//jps/model-api:model",
         "//jps/model-serialization",
         "//platform/testFramework",
@@ -57,19 +66,23 @@ jvm_library(
         "//platform/testFramework/common",
         "//platform/bazel-runfiles",
         "//plugins/kotlin/base/pluginTestFramework:kotlin-base-plugin-testFramework",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation-cli-options:libraries-kotlinc-kotlin-analysis-api-implementation-cli-options",
+        "//libraries/kotlinc/kotlin-daemon-client:libraries-kotlinc-kotlin-daemon-client",
         "//libraries/asm",
         "@community//build:build-javac-rt",
+        "//jps/jps-builders/testFramework",
+        "//plugins/kotlin/jps/builder/tests/testFramework",
         "@lib//:kotlinc-kotlin-build-tools-api",
     ],
 )
 ### auto-generated section `build intellij.kotlin.builder.jps.tests` end
 
 ### auto-generated section `iml intellij.kotlin.builder.jps.tests` start
-exports_files(
-    [
-        "intellij.kotlin.builder.jps.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.builder.jps.tests",
+    resources = False,
+    target = "tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.builder.jps.tests` end

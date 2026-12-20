@@ -1,5 +1,19 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
+load("@community//plugins/kotlin:kotlin_test_dependencies.bzl", "all_test_dep_targets")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
+
+jps_test(
+    name = "tests_test",
+    data = [
+        "@community//plugins/kotlin/code-insight:testData",
+        "@community//plugins/kotlin/idea/tests:testData",
+    ] + all_test_dep_targets,
+    tags = ["kotlin-tests"],
+    runtime_deps = [":tests_test_lib"],
+)
+
+### skip generation section `test intellij.kotlin.codeInsight.fixes.tests`
 
 ### auto-generated section `build intellij.kotlin.codeInsight.fixes.tests` start
 jvm_library(
@@ -22,7 +36,7 @@ jvm_library(
         "//java/testFramework",
         "//java/java-psi-api:psi",
         "@lib//:kotlinc-kotlin-compiler-tests",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "//platform/analysis-api:analysis",
         "//platform/core-api:core",
         "//platform/lang-core",
@@ -30,34 +44,31 @@ jvm_library(
         "//platform/core-impl",
         "//platform/editor-ui-api:editor-ui",
         "//plugins/kotlin/base/testFramework",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/test-framework",
         "//plugins/kotlin/code-insight/api",
         "//platform/testFramework",
+        "//libraries/junit6",
+        "//platform/testFramework/junit5",
+        "//plugins/kotlin/base/analysis",
+        "//plugins/kotlin/code-insight/utils",
+        "//plugins/kotlin/base/util",
+        "//platform/projectModel-api:projectModel",
         "//plugins/kotlin/base/plugin",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
+        "//plugins/kotlin/tests-common:common-testFramework",
         "//plugins/kotlin/code-insight/fixes-k2:kotlin-codeInsight-fixes",
         "//plugins/kotlin/fir/tests:tests_test_lib",
         "//plugins/kotlin/intellij.kotlin.base.test:base-test_test_lib",
-        "//plugins/kotlin/fir/testFramework:testFramework_test_lib",
+        "//plugins/kotlin/fir/testFramework",
         "//plugins/kotlin/frontend-independent",
-        "//libraries/junit4",
         "//platform/scratch/plugin",
     ],
 )
 ### auto-generated section `build intellij.kotlin.codeInsight.fixes.tests` end
 
 ### auto-generated section `iml intellij.kotlin.codeInsight.fixes.tests` start
-exports_files(
-    [
-        "intellij.kotlin.codeInsight.fixes.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.codeInsight.fixes.tests",
+    resources = False,
+    target = "tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.codeInsight.fixes.tests` end
-
-### auto-generated section `test intellij.kotlin.codeInsight.fixes.tests` start
-jps_test(
-    name = "tests_test",
-    runtime_deps = [":tests_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.codeInsight.fixes.tests` end

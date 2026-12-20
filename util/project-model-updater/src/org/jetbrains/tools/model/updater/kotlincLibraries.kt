@@ -17,12 +17,7 @@ internal const val BOOTSTRAP_VERSION = "2.5.255-dev-255"
 // This is the new repository where artifacts SINCE `2.2.20-dev-2414` are published to.
 private val INTELLIJ_DEPENDENCIES_REPOSITORY = JpsRemoteRepository(
     "intellij-dependencies",
-    "https://cache-redirector.jetbrains.com/packages.jetbrains.team/maven/p/ij/intellij-dependencies",
-)
-
-private val INTELLIJ_EXPERIMENTAL_DEPENDENCIES_REPOSITORY = JpsRemoteRepository(
-    "kotlin-experimental",
-    "https://packages.jetbrains.team/maven/p/kt/experimental",
+    "https://cache-redirector.jetbrains.com/maven/ultimate-public",
 )
 
 internal class ArtifactCoordinates(private val originalVersion: String, val mode: ArtifactMode, val repository: JpsRemoteRepository) {
@@ -38,8 +33,7 @@ internal val GeneratorPreferences.kotlincArtifactCoordinates: ArtifactCoordinate
 
 private val GeneratorPreferences.kotlincRepository: JpsRemoteRepository?
     get() = when (kotlincArtifactsMode) {
-        ArtifactMode.MAVEN_EXPERIMENTAL -> INTELLIJ_EXPERIMENTAL_DEPENDENCIES_REPOSITORY
-        ArtifactMode.MAVEN -> INTELLIJ_DEPENDENCIES_REPOSITORY
+        ArtifactMode.MAVEN, ArtifactMode.MAVEN_EXPERIMENTAL -> INTELLIJ_DEPENDENCIES_REPOSITORY
         ArtifactMode.BOOTSTRAP -> null
     }
 
@@ -72,21 +66,23 @@ internal fun generateKotlincLibraries(preferences: GeneratorPreferences, isCommu
 
     return buildLibraryList(isCommunity) {
         kotlincForIdeWithStandardNaming("kotlinc.allopen-compiler-plugin", kotlincCoordinates, convertedToModuleLibrary = true)
-        kotlincForIdeWithStandardNaming("kotlinc.analysis-api-k2", kotlincCoordinates, convertedToModuleLibrary = true)
-        kotlincForIdeWithStandardNaming("kotlinc.analysis-api", kotlincCoordinates, convertedToModuleLibrary = true)
-        kotlincForIdeWithStandardNaming("kotlinc.analysis-api-platform-interface", kotlincCoordinates, convertedToModuleLibrary = true)
-        kotlincForIdeWithStandardNaming("kotlinc.symbol-light-classes", kotlincCoordinates, convertedToModuleLibrary = true)
+        kotlincWithStandardNaming("kotlinc.kotlin-analysis-api-syntax-surface", kotlincCoordinates, convertedToModule = true)
+        kotlincWithStandardNaming("kotlinc.kotlin-analysis-api-syntax-implementation", kotlincCoordinates, convertedToModule = true)
+        kotlincWithStandardNaming("kotlinc.kotlin-analysis-api-surface", kotlincCoordinates, convertedToModule = true)
+        kotlincWithStandardNaming("kotlinc.kotlin-analysis-api-fir-diagnostics", kotlincCoordinates, convertedToModule = true)
+        kotlincWithStandardNaming("kotlinc.kotlin-analysis-api-platform-interface", kotlincCoordinates, convertedToModule = true)
+        kotlincWithStandardNaming("kotlinc.kotlin-analysis-api-implementation", kotlincCoordinates, convertedToModule = true)
+        kotlincWithStandardNaming("kotlinc.kotlin-analysis-api-implementation-cli-options", kotlincCoordinates, convertedToModule = true)
+        kotlincWithStandardNaming("kotlinc.kotlin-analysis-api-implementation-light-classes", kotlincCoordinates, convertedToModule = true)
+        kotlincWithStandardNaming("kotlinc.kotlin-analysis-api-scripting-support", kotlincCoordinates, convertedToModule = true)
+        kotlincForIdeWithStandardNaming("kotlinc.kotlin-build-common", kotlincCoordinates, convertedToModuleLibrary = true)
+        kotlincForIdeWithStandardNaming("kotlinc.kotlin-daemon-client", kotlincCoordinates, convertedToModuleLibrary = true)
         kotlincForIdeWithStandardNaming("kotlinc.incremental-compilation-impl-tests", kotlincCoordinates)
         kotlincForIdeWithStandardNaming("kotlinc.kotlin-build-common-tests", kotlincCoordinates)
-        kotlincForIdeWithStandardNaming("kotlinc.kotlin-compiler-cli", kotlincCoordinates)
         kotlincForIdeWithStandardNaming("kotlinc.kotlin-compiler-tests", kotlincCoordinates)
-        kotlincForIdeWithStandardNaming("kotlinc.kotlin-compiler-common", kotlincCoordinates, convertedToModuleLibrary = true)
-        kotlincForIdeWithStandardNaming("kotlinc.kotlin-compiler-fir", kotlincCoordinates, convertedToModuleLibrary = true)
-        kotlincForIdeWithStandardNaming("kotlinc.kotlin-compiler-ir", kotlincCoordinates, convertedToModuleLibrary = true)
         kotlincForIdeWithStandardNaming("kotlinc.kotlin-gradle-statistics", kotlincCoordinates)
         kotlincForIdeWithStandardNaming("kotlinc.kotlinx-serialization-compiler-plugin", kotlincCoordinates, convertedToModuleLibrary = true)
         kotlincForIdeWithStandardNaming("kotlinc.lombok-compiler-plugin", kotlincCoordinates, convertedToModuleLibrary = true)
-        kotlincForIdeWithStandardNaming("kotlinc.low-level-api-fir", kotlincCoordinates, convertedToModuleLibrary = true)
         kotlincForIdeWithStandardNaming("kotlinc.noarg-compiler-plugin", kotlincCoordinates, convertedToModuleLibrary = true)
         kotlincForIdeWithStandardNaming("kotlinc.parcelize-compiler-plugin", kotlincCoordinates, convertedToModuleLibrary = true)
         kotlincForIdeWithStandardNaming("kotlinc.sam-with-receiver-compiler-plugin", kotlincCoordinates, convertedToModuleLibrary = true)
@@ -104,7 +100,7 @@ internal fun generateKotlincLibraries(preferences: GeneratorPreferences, isCommu
         kotlincWithStandardNaming("kotlinc.kotlin-scripting-compiler-impl", kotlincCoordinates, convertedToModule = true)
         kotlincWithStandardNaming("kotlinc.kotlin-scripting-jvm", kotlincCoordinates, convertedToModule = true)
         kotlincWithStandardNaming("kotlinc.kotlin-script-runtime", kotlincCoordinates, transitive = true, convertedToModule = true)
-        kotlincWithStandardNaming("kotlinc.kotlin-main-kts", kotlincCoordinates)
+        kotlincWithStandardNaming("kotlinc.kotlin-main-kts", kotlincCoordinates, convertedToModule = true)
 
         kotlincWithStandardNaming("kotlinc.kotlin-build-tools-api", kotlincCoordinates)
         kotlincWithStandardNaming("kotlinc.kotlin-build-tools-api-jps", kotlincCoordinates)

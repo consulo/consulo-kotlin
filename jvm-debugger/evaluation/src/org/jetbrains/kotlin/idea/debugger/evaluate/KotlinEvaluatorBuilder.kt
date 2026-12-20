@@ -4,7 +4,6 @@ package org.jetbrains.kotlin.idea.debugger.evaluate
 
 import com.intellij.debugger.SourcePosition
 import com.intellij.debugger.engine.ClientEvaluationExceptionType
-import com.intellij.debugger.engine.DebuggerUtils
 import com.intellij.debugger.engine.evaluation.EvaluateException
 import com.intellij.debugger.engine.evaluation.EvaluateExceptionUtil
 import com.intellij.debugger.engine.evaluation.EvaluationContextImpl
@@ -25,7 +24,6 @@ import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.util.ThrowableComputable
 import com.intellij.psi.CommonClassNames
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.CachedValueProvider
@@ -69,7 +67,6 @@ import org.jetbrains.eval4j.jdi.asJdiValue
 import org.jetbrains.eval4j.jdi.asValue
 import org.jetbrains.eval4j.jdi.makeInitialFrame
 import org.jetbrains.eval4j.obj
-import org.jetbrains.kotlin.idea.base.util.KotlinPlatformUtils
 import org.jetbrains.kotlin.idea.base.util.caching.ConcurrentFactoryCache
 import org.jetbrains.kotlin.idea.debugger.base.util.evaluate.ExecutionContext
 import org.jetbrains.kotlin.idea.debugger.base.util.safeLocation
@@ -78,6 +75,7 @@ import org.jetbrains.kotlin.idea.debugger.base.util.safeVisibleVariableByName
 import org.jetbrains.kotlin.idea.debugger.core.KotlinMangledMemberContributor
 import org.jetbrains.kotlin.idea.debugger.coroutine.proxy.CoroutineStackFrameProxyImpl
 import org.jetbrains.kotlin.idea.debugger.evaluate.classLoading.GENERATED_CLASS_NAME
+import org.jetbrains.kotlin.idea.debugger.evaluate.classLoading.ShadedRelocationRewriter
 import org.jetbrains.kotlin.idea.debugger.evaluate.classLoading.isEvaluationEntryPoint
 import org.jetbrains.kotlin.idea.debugger.evaluate.compilation.CodeFragmentCodegenException
 import org.jetbrains.kotlin.idea.debugger.evaluate.compilation.CodeFragmentParameter
@@ -241,7 +239,7 @@ class KotlinEvaluator(val codeFragment: KtCodeFragment, private val sourcePositi
                     )
                 }
 
-                if (isApplicationInternalMode()) {
+                if (isApplicationInternalMode() && errorType != StatisticsEvaluationResult.USER_EXCEPTION) {
                     reportErrorWithAttachments(context, codeFragment, e,
                                                prepareBytecodes(compiledData),
                                                "Can't perform evaluation: $errorType. Compiled by ${compiledData.compilerType} compiler")
@@ -290,8 +288,10 @@ class KotlinEvaluator(val codeFragment: KtCodeFragment, private val sourcePositi
 
     private fun runEvaluation(
         context: ExecutionContext,
-        compiledData: CompiledCodeFragmentData
+        originalData: CompiledCodeFragmentData
     ): Value? {
+        // Both the compiled run and eval4j need de-relocated bytes (IDEA-388972).
+        val compiledData = ShadedRelocationRewriter.rewrite(context, originalData)
         val classLoadingResult = loadClassesSafely(context, compiledData.classes)
         val classLoaderRef = classLoadingResult.getOrNull()
 
@@ -304,7 +304,9 @@ class KotlinEvaluator(val codeFragment: KtCodeFragment, private val sourcePositi
                 }
                 try {
                     evaluateWithEval4J(context, compiledData, classLoaderRef).also {
-                        reportErrorWithAttachments(context, codeFragment, original, headerMessage = "Eval4J success, but compiling evaluator failed with: ")
+                        if (it is ValueReturned) {
+                            reportErrorWithAttachments(context, codeFragment, original, headerMessage = "Eval4J success, but compiling evaluator failed with: ")
+                        }
                     }
                 } catch (e: Throwable) {
                     throw original.also { it.addSuppressed(e) }
@@ -483,9 +485,7 @@ class KotlinEvaluator(val codeFragment: KtCodeFragment, private val sourcePositi
                 context.evaluationContext.keep(jdiObject)
             }
             if (mayRetry) {
-                DebuggerUtils.getInstance().processCollectibleValue(object : ThrowableComputable<InterpreterResult, EvaluateException> {
-                    override fun compute() = interpreterLoop()
-                }, { keepResult(it); it }, context.evaluationContext)
+                DebuggerUtilsEx.processCollectibleValue({ interpreterLoop().also(::keepResult) }, context.vm)
             } else {
                 interpreterLoop()
             }
@@ -579,9 +579,7 @@ class KotlinEvaluator(val codeFragment: KtCodeFragment, private val sourcePositi
         var LOG_COMPILATIONS: Boolean = false
 
         fun logCompilation(codeFragment: KtCodeFragment) {
-            val needLog = @Suppress("TestOnlyProblems") LOG_COMPILATIONS &&
-                    true != codeFragment.getUserData(KotlinPlatformUtils.suppressCodeFragmentCompilationLogging)
-            if (needLog) {
+            if (@Suppress("TestOnlyProblems") LOG_COMPILATIONS) {
                 LOG.debug("Compile bytecode for ${codeFragment.text}")
             }
         }

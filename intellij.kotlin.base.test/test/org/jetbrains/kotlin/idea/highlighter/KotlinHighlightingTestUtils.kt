@@ -3,12 +3,16 @@ package org.jetbrains.kotlin.idea.highlighter
 
 import com.intellij.codeInsight.daemon.impl.HighlightInfoType
 import com.intellij.lang.annotation.HighlightSeverity
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.editor.ex.EditorSettingsExternalizable
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiFile
+import com.intellij.testFramework.runInEdtAndGet
+import com.intellij.testFramework.runInEdtAndWait
 import it.unimi.dsi.fastutil.Hash
 import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet
 import org.jetbrains.kotlin.codeMetaInfo.model.CodeMetaInfo
+import org.jetbrains.kotlin.codeMetaInfo.renderConfigurations.AbstractCodeMetaInfoRenderConfiguration
 import org.jetbrains.kotlin.idea.codeMetaInfo.CodeMetaInfoTestCase
 import org.jetbrains.kotlin.idea.codeMetaInfo.models.AbstractHighlightingCodeMetaInfo
 import org.jetbrains.kotlin.idea.codeMetaInfo.renderConfigurations.FileLevelHighlightingConfiguration
@@ -44,7 +48,7 @@ fun checkHighlighting(
         severityLevel = highlightSeverity
     )
 
-    val codeMetaInfoTestCase = CodeMetaInfoTestCase(
+    val codeMetaInfoTestCase = HighlightingCodeMetaInfoChecker(
         codeMetaInfoTypes = listOf(highlightingRenderConfiguration, FileLevelHighlightingConfiguration(severityLevel = highlightSeverity)),
         filterMetaInfo = createMetaInfoFilter(
             allowErrorHighlighting = ALLOW_ERRORS in globalDirectives,
@@ -53,12 +57,14 @@ fun checkHighlighting(
         dumbMode = DUMB_MODE in globalDirectives
     )
 
-    val oldMode = EditorSettingsExternalizable.getInstance().isFocusMode
+    val settings = EditorSettingsExternalizable.getInstance()
+    val oldMode = runInEdtAndGet { settings.isFocusMode }
     try {
-        EditorSettingsExternalizable.getInstance().isFocusMode = expectedHighlightingFile.parentFile.name == "focusMode"
-        codeMetaInfoTestCase.checkFile(file.virtualFile, expectedHighlightingFile, project)
+        runInEdtAndWait { settings.isFocusMode = expectedHighlightingFile.parentFile.name == "focusMode" }
+        val virtualFile = runReadActionBlocking { file.virtualFile }
+        codeMetaInfoTestCase.checkFile(virtualFile, expectedHighlightingFile, project)
     } finally {
-        EditorSettingsExternalizable.getInstance().isFocusMode = oldMode
+        runInEdtAndWait { settings.isFocusMode = oldMode }
     }
 }
 
@@ -127,3 +133,9 @@ private fun createMetaInfoFilter(allowErrorHighlighting: Boolean, highlightWarni
         seenMetaInfos.add(metaInfo)
     }
 }
+
+private class HighlightingCodeMetaInfoChecker(
+    codeMetaInfoTypes: Collection<AbstractCodeMetaInfoRenderConfiguration>,
+    filterMetaInfo: (CodeMetaInfo) -> Boolean,
+    dumbMode: Boolean,
+) : CodeMetaInfoTestCase(codeMetaInfoTypes = codeMetaInfoTypes, filterMetaInfo = filterMetaInfo, dumbMode = dumbMode)

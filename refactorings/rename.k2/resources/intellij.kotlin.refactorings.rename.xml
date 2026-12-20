@@ -11,18 +11,31 @@
     <module name="intellij.kotlin.refactorings.base"/>
     <module name="intellij.kotlin.references"/>
     <module name="intellij.kotlin.searching"/>
-    <module name="intellij.libraries.kotlinc.analysis.api"/>
-    <module name="intellij.libraries.kotlinc.kotlin.compiler.common"/>
-    <module name="intellij.libraries.kotlinc.symbol.light.classes"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.syntax.surface"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.surface"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.implementation"/>
+    <module name="intellij.libraries.kotlinc.kotlin.analysis.api.implementation.light.classes"/>
     <module name="intellij.platform.analysis"/>
     <module name="intellij.platform.core"/>
     <module name="intellij.platform.core.impl"/>
     <module name="intellij.platform.indexing"/>
     <module name="intellij.platform.lang.impl"/>
+    <module name="intellij.platform.refactoring"/>
   </dependencies>
   <!-- endregion -->
   <extensions defaultExtensionNs="com.intellij">
     <applicationService serviceImplementation="org.jetbrains.kotlin.idea.k2.refactoring.rename.K2RenameRefactoringSupport"
                         serviceInterface="org.jetbrains.kotlin.idea.refactoring.rename.KotlinRenameRefactoringSupport"/>
+    <refactoring.modPlanRenameProvider implementation="org.jetbrains.kotlin.idea.refactoring.rename.ModPlanKotlinClassifierRenameProvider"/>
+    <refactoring.modPlanRenameProvider implementation="org.jetbrains.kotlin.idea.refactoring.rename.ModPlanKotlinFileRenameProvider"/>
+    <refactoring.modPlanRenameProvider implementation="org.jetbrains.kotlin.idea.refactoring.rename.ModPlanKotlinParameterRenameProvider"/>
+    <refactoring.modPlanRenameProvider id="KotlinProperty"
+                                       implementation="org.jetbrains.kotlin.idea.refactoring.rename.ModPlanKotlinPropertyRenameProvider"/>
+    <refactoring.modPlanRenameProvider implementation="org.jetbrains.kotlin.idea.refactoring.rename.ModPlanKotlinTypeParameterRenameProvider"/>
+    <refactoring.modPlanRenameProvider implementation="org.jetbrains.kotlin.idea.refactoring.rename.ModPlanKotlinFunctionRenameProvider"/>
+    <refactoring.modPlanRenameProvider implementation="org.jetbrains.kotlin.idea.refactoring.rename.ModPlanKotlinPlainRenameProvider"/>
+    <refactoring.modPlanRenameProvider implementation="org.jetbrains.kotlin.idea.refactoring.rename.ModPlanKotlinLightOriginRenameProvider"/>
+    <refactoring.modPlanRenameProvider implementation="org.jetbrains.kotlin.idea.refactoring.rename.ModPlanKotlinAwareJavaMethodRenameProvider"
+                                       order="first"/>
   </extensions>
 </idea-plugin>

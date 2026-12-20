@@ -1,3 +1,4 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
 load("//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
@@ -44,7 +45,7 @@ jvm_library(
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
         "//platform/core-api:core",
         "//platform/lang-api:lang",
         "//libraries/kotlinc/allopen-compiler-plugin:libraries-kotlinc-allopen-compiler-plugin",
@@ -64,11 +65,9 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.compilerPlugins.support.bundled` end
 
 ### auto-generated section `iml intellij.kotlin.compilerPlugins.support.bundled` start
-exports_files(
-    [
-        "intellij.kotlin.compilerPlugins.support.bundled.iml",
-        "resources/intellij.kotlin.compilerPlugins.support.bundled.xml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.compilerPlugins.support.bundled",
+    descriptors = ["resources/intellij.kotlin.compilerPlugins.support.bundled.xml"],
+    target = "compilerPlugins-support-bundled",
 )
 ### auto-generated section `iml intellij.kotlin.compilerPlugins.support.bundled` end

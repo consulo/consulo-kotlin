@@ -1,7 +1,28 @@
+load("@community//build:jps_module.bzl", "jps_module")
 load("@community//build:tests-options.bzl", "jps_test")
+load("@community//plugins/kotlin:kotlin_test_dependencies.bzl", "all_test_dep_targets")
 load("@rules_jvm//:jvm.bzl", "jvm_library")
 load("//build:compiler-options.bzl", "create_kotlinc_options")
 load("//platform/build-scripts/bazel-rules:content_module_jar.bzl", "content_module_jar")
+
+filegroup(
+    name = "testData",
+    srcs = glob(["testData/**"]),
+    visibility = ["//visibility:public"],
+)
+
+jps_test(
+    name = "kotlin-codeInsight-lineMarkers-tests_test",
+    data = [
+        "@community//plugins/kotlin/code-insight:testData",
+        "@community//plugins/kotlin/code-insight/line-markers:testData",
+        "@community//plugins/kotlin/idea/tests:testData",
+    ] + all_test_dep_targets,
+    tags = ["kotlin-tests"],
+    runtime_deps = [":kotlin-codeInsight-lineMarkers-tests_test_lib"],
+)
+
+### skip generation section `test intellij.kotlin.codeInsight.lineMarkers.tests`
 
 ### auto-generated section `dev intellij.kotlin.codeInsight.lineMarkers` start
 content_module_jar(module = ":line-markers")
@@ -45,7 +66,6 @@ jvm_library(
     runtime_deps = [
         # do not sort,
         "//plugins/kotlin/references",
-        "//libraries/kotlinc/symbol-light-classes:libraries-kotlinc-symbol-light-classes",
         "//plugins/kotlin/base/fir/project-structure",
         "//plugins/kotlin/base/plugin",
         "//plugins/kotlin/base/indices",
@@ -53,8 +73,9 @@ jvm_library(
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
-        "//libraries/kotlinc/analysis-api:libraries-kotlinc-analysis-api",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-surface:libraries-kotlinc-kotlin-analysis-api-surface",
+        "//libraries/kotlinc/kotlin-analysis-api-implementation:libraries-kotlinc-kotlin-analysis-api-implementation",
         "//platform/analysis-api:analysis",
         "//platform/core-api:core",
         "//platform/editor-ui-api:editor-ui",
@@ -89,12 +110,10 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.codeInsight.lineMarkers` end
 
 ### auto-generated section `iml intellij.kotlin.codeInsight.lineMarkers` start
-exports_files(
-    [
-        "intellij.kotlin.codeInsight.lineMarkers.iml",
-        "resources/intellij.kotlin.codeInsight.lineMarkers.xml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.codeInsight.lineMarkers",
+    descriptors = ["resources/intellij.kotlin.codeInsight.lineMarkers.xml"],
+    target = "line-markers",
 )
 ### auto-generated section `iml intellij.kotlin.codeInsight.lineMarkers` end
 
@@ -134,22 +153,25 @@ jvm_library(
         # do not sort,
         "//plugins/kotlin:kotlin-plugin-community-main",
         "//platform/main/intellij.platform.monolith.main:monolith-main",
+        "//community-resources:customization",
+        "//platform/structuralsearch/plugin",
     ],
     deps = [
         # do not sort,
         "@lib//:kotlin-stdlib",
-        "//libraries/kotlinc/kotlin-compiler-common:libraries-kotlinc-kotlin-compiler-common",
+        "//libraries/kotlinc/kotlin-analysis-api-syntax-surface:libraries-kotlinc-kotlin-analysis-api-syntax-surface",
         "@lib//:kotlinc-kotlin-compiler-tests",
-        "//libraries/junit4",
+        "//libraries/junit6",
         "//platform/analysis-api:analysis",
         "//platform/core-api:core",
         "//platform/editor-ui-api:editor-ui",
         "//platform/testFramework",
+        "//platform/testFramework/junit5",
         "//java/testFramework",
         "//plugins/kotlin/base/testFramework",
-        "//plugins/kotlin/test-framework:test-framework_test_lib",
+        "//plugins/kotlin/test-framework",
         "//plugins/kotlin/code-insight/impl-base:kotlin-codeInsight-shared",
-        "//plugins/kotlin/tests-common:common-tests_test_lib",
+        "//plugins/kotlin/tests-common:common-testFramework",
         "//platform/lang-impl",
         "//plugins/kotlin/code-insight/kotlin.code-insight.k2:kotlin-codeInsight",
         "//platform/analysis-impl",
@@ -162,17 +184,9 @@ jvm_library(
 ### auto-generated section `build intellij.kotlin.codeInsight.lineMarkers.tests` end
 
 ### auto-generated section `iml intellij.kotlin.codeInsight.lineMarkers.tests` start
-exports_files(
-    [
-        "intellij.kotlin.codeInsight.lineMarkers.tests.iml",
-    ],
-    visibility = ["//visibility:public"],
+jps_module(
+    name = "intellij.kotlin.codeInsight.lineMarkers.tests",
+    resources = False,
+    target = "kotlin-codeInsight-lineMarkers-tests_test_lib",
 )
 ### auto-generated section `iml intellij.kotlin.codeInsight.lineMarkers.tests` end
-
-### auto-generated section `test intellij.kotlin.codeInsight.lineMarkers.tests` start
-jps_test(
-    name = "kotlin-codeInsight-lineMarkers-tests_test",
-    runtime_deps = [":kotlin-codeInsight-lineMarkers-tests_test_lib"],
-)
-### auto-generated section `test intellij.kotlin.codeInsight.lineMarkers.tests` end

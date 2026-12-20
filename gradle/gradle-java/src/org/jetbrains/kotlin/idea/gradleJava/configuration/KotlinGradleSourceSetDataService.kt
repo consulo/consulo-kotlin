@@ -8,6 +8,7 @@ import com.intellij.openapi.application.runReadAction
 import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.Logger
+import com.intellij.openapi.extensions.ExtensionPointName
 import com.intellij.openapi.externalSystem.model.DataNode
 import com.intellij.openapi.externalSystem.model.ProjectKeys
 import com.intellij.openapi.externalSystem.model.project.LibraryData
@@ -26,7 +27,6 @@ import com.intellij.openapi.util.Key
 import org.jetbrains.kotlin.cli.common.arguments.CommonCompilerArguments
 import org.jetbrains.kotlin.cli.common.arguments.K2JSCompilerArguments
 import org.jetbrains.kotlin.config.IKotlinFacetSettings
-import org.jetbrains.kotlin.extensions.ProjectExtensionDescriptor
 import org.jetbrains.kotlin.idea.base.codeInsight.tooling.tooling
 import org.jetbrains.kotlin.idea.base.externalSystem.KotlinGradleFacade
 import org.jetbrains.kotlin.idea.base.externalSystem.NodeWithData
@@ -60,6 +60,7 @@ import org.jetbrains.kotlin.idea.gradle.configuration.kotlinSourceSetData
 import org.jetbrains.kotlin.idea.gradle.statistics.KotlinGradleFUSLogger
 import org.jetbrains.kotlin.idea.gradleJava.inspections.getResolvedVersionByModuleData
 import org.jetbrains.kotlin.idea.gradleJava.migrateNonJvmSourceFolders
+import org.jetbrains.kotlin.idea.util.ProjectExtensionDescriptor
 import org.jetbrains.kotlin.library.KlibConstants.KLIB_FILE_EXTENSION
 import org.jetbrains.kotlin.platform.IdePlatformKind
 import org.jetbrains.kotlin.platform.idePlatformKind
@@ -76,15 +77,13 @@ var Module.sourceSetName
 
 private val logger = Logger.getInstance("#org.jetbrains.kotlin.idea.gradleJava.configuration")
 
-
 interface GradleProjectImportHandler {
     companion object : ProjectExtensionDescriptor<GradleProjectImportHandler>(
-        "org.jetbrains.kotlin.gradleProjectImportHandler",
-        GradleProjectImportHandler::class.java
+        "org.jetbrains.kotlin.gradleProjectImportHandler"
     )
 
-    fun importBySourceSet(facet: KotlinFacet, sourceSetNode: DataNode<GradleSourceSetData>)
-    fun importByModule(facet: KotlinFacet, moduleNode: DataNode<ModuleData>)
+    fun importBySourceSet(facet: KotlinFacet)
+    fun importByModule(facet: KotlinFacet)
 }
 
 class KotlinGradleProjectSettingsDataService : AbstractProjectDataService<ProjectData, Void>() {
@@ -113,6 +112,7 @@ class KotlinGradleSourceSetDataService : AbstractProjectDataService<GradleSource
         project: Project,
         modelsProvider: IdeModifiableModelsProvider
     ) {
+        val importedFacets = mutableListOf<KotlinFacet>()
         var maxCompilerVersion: IdeKotlinVersion? = null
         for (sourceSetNode in toImport) {
             val sourceSetData = sourceSetNode.data
@@ -124,7 +124,7 @@ class KotlinGradleSourceSetDataService : AbstractProjectDataService<GradleSource
             if (currentModuleCompilerVersion != null) {
                 maxCompilerVersion = maxOf(maxCompilerVersion ?: currentModuleCompilerVersion, currentModuleCompilerVersion)
             }
-            GradleProjectImportHandler.getInstances(project).forEach { it.importBySourceSet(kotlinFacet, sourceSetNode) }
+            importedFacets.add(kotlinFacet)
         }
 
         if (maxCompilerVersion != null) {
@@ -134,6 +134,11 @@ class KotlinGradleSourceSetDataService : AbstractProjectDataService<GradleSource
                 isDelegatedToExtBuild = GradleProjectSettings.isDelegatedBuildEnabled(project, projectData?.linkedExternalProjectPath),
                 externalSystemId = GradleConstants.GRADLE_NAME
             )
+        }
+
+        // The import handlers read the JPS Kotlin version, so they run after the import above sets it.
+        for (kotlinFacet in importedFacets) {
+            GradleProjectImportHandler.getInstances(project).forEach { it.importBySourceSet(kotlinFacet) }
         }
     }
 }
@@ -158,7 +163,7 @@ class KotlinGradleProjectDataService : AbstractProjectDataService<ModuleData, Vo
             val moduleData = moduleNode.data
             val ideModule = modelsProvider.findIdeModule(moduleData) ?: continue
             val kotlinFacet = configureFacetByGradleModule(ideModule, modelsProvider, moduleNode, null) ?: continue
-            GradleProjectImportHandler.getInstances(project).forEach { it.importByModule(kotlinFacet, moduleNode) }
+            GradleProjectImportHandler.getInstances(project).forEach { it.importByModule(kotlinFacet) }
         }
 
         runReadAction {
@@ -187,8 +192,13 @@ class KotlinGradleLibraryDataService : AbstractProjectDataService<LibraryData, V
         val anyNonJvmModules = moduleDataNodes
             .any { node -> detectPlatformKindByPlugin(node)?.takeIf { !it.isJvm } != null }
 
+        val librariesByName = HashMap<String, Library>()
+        for (library in modelsProvider.allLibraries) {
+            librariesByName.putIfAbsent(ExternalSystemApiUtil.getLibraryName(library), library)
+        }
+
         for (libraryDataNode in toImport) {
-            val ideLibrary = modelsProvider.findIdeLibrary(libraryDataNode.data) ?: continue
+            val ideLibrary = librariesByName[libraryDataNode.data.internalName] ?: continue
 
             val modifiableModel = modelsProvider.getModifiableLibraryModel(ideLibrary) as LibraryEx.ModifiableModelEx
             if (anyNonJvmModules || ideLibrary.looksAsNonJvmLibrary()) {
@@ -273,11 +283,11 @@ fun configureFacetByGradleModule(
         ?: detectPlatformKindByCompilerArguments(kotlinGradleSourceSetDataNode)
         ?: detectPlatformByLibrary(moduleNode)
 
-    val compilerVersion = kotlinGradleSourceSetDataNode.data?.kotlinPluginVersion?.let(IdeKotlinVersion::opt)
+    val kotlinCompilerVersion = kotlinGradleProjectData?.kotlinCompilerVersion?.let(IdeKotlinVersion::opt)
     // required for GradleFacetImportTest.{testCommonImportByPlatformPlugin, testKotlinAndroidPluginDetection}
         ?: KotlinGradleFacade.getInstance()?.findKotlinPluginVersion(moduleNode)
 
-    if (compilerVersion == null) {
+    if (kotlinCompilerVersion == null) {
         logger.error("[Kotlin Facet]: cannot create facet for module '${ideModule.name}' due to unknown compiler version. " +
                              "Some functionality might become unavailable!")
         return null
@@ -288,7 +298,7 @@ fun configureFacetByGradleModule(
 
     val kotlinFacet = ideModule.getOrCreateFacet(modelsProvider, false, GradleConstants.SYSTEM_ID.id)
     kotlinFacet.configureFacet(
-        compilerVersion = compilerVersion,
+        compilerVersion = kotlinCompilerVersion,
         platform = platform,
         modelsProvider = modelsProvider,
         //TODO ychernyshev: compute additionalVisibleModuleNames for all modules at once to avoid square complexity

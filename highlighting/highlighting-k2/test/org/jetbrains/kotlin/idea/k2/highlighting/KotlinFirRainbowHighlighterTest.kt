@@ -2,15 +2,17 @@
 
 package org.jetbrains.kotlin.idea.k2.highlighting
 
-import org.jetbrains.kotlin.idea.test.KotlinLightCodeInsightFixtureTestCase
+import com.intellij.testFramework.junit5.TestApplication
 import org.jetbrains.kotlin.idea.test.KotlinWithJdkAndRuntimeLightProjectDescriptor
-import org.junit.internal.runners.JUnit38ClassRunner
-import org.junit.runner.RunWith
+import org.jetbrains.kotlin.idea.test.kotlinLightCodeInsightFixture
+import org.jetbrains.kotlin.idea.test.kotlinProjectFixture
+import org.junit.jupiter.api.Test
 
-@RunWith(JUnit38ClassRunner::class)
-class KotlinFirRainbowHighlighterTest : KotlinLightCodeInsightFixtureTestCase() {
-    override fun getProjectDescriptor() = KotlinWithJdkAndRuntimeLightProjectDescriptor.getInstance()
+@TestApplication
+class KotlinFirRainbowHighlighterTest {
+    private val myFixture by kotlinLightCodeInsightFixture(projectFixture, descriptor = DESCRIPTOR)
 
+    @Test
     fun testRainbowSimple() {
         checkRainbow(
             """
@@ -22,6 +24,7 @@ class KotlinFirRainbowHighlighterTest : KotlinLightCodeInsightFixtureTestCase() 
         )
     }
 
+    @Test
     fun testRainbowNestedIt() {
         checkRainbow(
             """
@@ -32,6 +35,7 @@ class KotlinFirRainbowHighlighterTest : KotlinLightCodeInsightFixtureTestCase() 
         )
     }
 
+    @Test
     fun testRainbowNestedVal() {
         checkRainbow(
             """
@@ -49,6 +53,7 @@ class KotlinFirRainbowHighlighterTest : KotlinLightCodeInsightFixtureTestCase() 
         )
     }
 
+    @Test
     fun testAssignmentIt() {
         checkRainbow(
             """
@@ -60,6 +65,7 @@ class KotlinFirRainbowHighlighterTest : KotlinLightCodeInsightFixtureTestCase() 
         )
     }
 
+    @Test
     fun testRainbowNestedAnonymousFunction() {
         checkRainbow(
             """
@@ -74,6 +80,7 @@ class KotlinFirRainbowHighlighterTest : KotlinLightCodeInsightFixtureTestCase() 
         )
     }
 
+    @Test
     fun testKDoc() {
         checkRainbow(
             """
@@ -86,6 +93,7 @@ class KotlinFirRainbowHighlighterTest : KotlinLightCodeInsightFixtureTestCase() 
         )
     }
 
+    @Test
     fun testQualified() {
         checkRainbow(
             """
@@ -99,6 +107,7 @@ class KotlinFirRainbowHighlighterTest : KotlinLightCodeInsightFixtureTestCase() 
         )
     }
 
+    @Test
     fun testDestructuring() {
         checkRainbow(
             """
@@ -112,6 +121,7 @@ class KotlinFirRainbowHighlighterTest : KotlinLightCodeInsightFixtureTestCase() 
         )
     }
 
+    @Test
     fun testInitBlock() {
         checkRainbow(
             """
@@ -134,5 +144,10 @@ class KotlinFirRainbowHighlighterTest : KotlinLightCodeInsightFixtureTestCase() 
 
     private fun checkRainbow(code: String) {
         myFixture.testRainbow("rainbow.kt", code, true, true)
+    }
+
+    companion object {
+        private val DESCRIPTOR = KotlinWithJdkAndRuntimeLightProjectDescriptor.getInstance()
+        private val projectFixture = kotlinProjectFixture(DESCRIPTOR)
     }
 }

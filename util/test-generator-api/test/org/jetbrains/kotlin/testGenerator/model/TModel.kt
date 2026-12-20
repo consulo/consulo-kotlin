@@ -29,6 +29,8 @@ data class TModel(
     val methodAnnotations: List<TAnnotation>,
     val methodAnnotationsByTestDataPath: Map<String, List<TAnnotation>>,
     val setUpStatements: List<String>,
+    /** Arguments of the abstract base constructor for this model in a JUnit 5 suite. `null` keeps [Junit5Suite.superConstructorArgs]. */
+    val superConstructorArgs: String? = null,
 )
 
 fun ModelMatcher.withPrecondition(precondition: (String) -> Boolean): ModelMatcher {
@@ -67,13 +69,16 @@ object Patterns {
     val KT_WITHOUT_DOT_AND_FIR_PREFIX: ModelMatcher = forRegex("""^([^.]+)(?<!\.fir)\.kt$""")
 }
 
+/** The method that a generated test calls when its model names no other method. */
+const val DEFAULT_TEST_METHOD_NAME: String = "doTest"
+
 fun MutableTSuite.model(
     path: String,
     pattern: ModelMatcher = Patterns.KT,
     isRecursive: Boolean = true,
     isIgnored: Boolean = false,
     testClassName: String = File(path).toJavaIdentifier().capitalize(),
-    testMethodName: String = "doTest",
+    testMethodName: String = DEFAULT_TEST_METHOD_NAME,
     flatten: Boolean = false,
     targetBackend: TargetBackend = TargetBackend.ANY,
     excludedDirectories: List<String> = emptyList(),
@@ -85,7 +90,8 @@ fun MutableTSuite.model(
     runWithClass: Class<*> = JUnit3RunnerWithInners::class.java,
     methodAnnotations: List<TAnnotation> = emptyList(),
     methodAnnotationsByTestDataPath: Map<String, List<TAnnotation>> = emptyMap(),
-    setUpStatements: List<String> = emptyList()
+    setUpStatements: List<String> = emptyList(),
+    superConstructorArgs: String? = null,
 ) {
     methodAnnotations.forEach { imports += it.className }
     methodAnnotationsByTestDataPath.values.flatten().forEach { imports += it.className }
@@ -107,6 +113,7 @@ fun MutableTSuite.model(
         methodAnnotations = methodAnnotations,
         methodAnnotationsByTestDataPath = methodAnnotationsByTestDataPath,
         setUpStatements = setUpStatements,
+        superConstructorArgs = superConstructorArgs,
     )
 }
 

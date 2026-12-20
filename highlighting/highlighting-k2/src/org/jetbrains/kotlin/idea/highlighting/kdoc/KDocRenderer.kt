@@ -4,6 +4,8 @@ package org.jetbrains.kotlin.idea.highlighting.kdoc
 
 import com.intellij.codeInsight.documentation.DocumentationManagerUtil
 import com.intellij.codeInsight.javadoc.JavaDocInfoGeneratorFactory
+import com.intellij.java.library.MavenCoordinates
+import com.intellij.java.library.getMavenCoordinates
 import com.intellij.lang.documentation.DocumentationMarkup.DEFINITION_END
 import com.intellij.lang.documentation.DocumentationMarkup.DEFINITION_START
 import com.intellij.lang.documentation.DocumentationMarkup.SECTION_END
@@ -24,6 +26,8 @@ import com.intellij.openapi.editor.colors.TextAttributesKey
 import com.intellij.openapi.editor.markup.TextAttributes
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.NlsSafe
+import com.intellij.openapi.util.text.HtmlChunk
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiMethod
@@ -39,17 +43,23 @@ import org.intellij.markdown.html.HtmlGenerator
 import org.intellij.markdown.parser.LinkMap
 import org.intellij.markdown.parser.MarkdownParser
 import org.jetbrains.annotations.Nls
+import org.jetbrains.kotlin.analysis.api.projectStructure.KaLibraryModule
+import org.jetbrains.kotlin.analysis.api.projectStructure.KaLibrarySourceModule
 import org.jetbrains.kotlin.idea.KotlinLanguage
+import org.jetbrains.kotlin.idea.base.projectStructure.getKaModule
+import org.jetbrains.kotlin.idea.base.projectStructure.openapiLibrary
 import org.jetbrains.kotlin.idea.highlighting.textAttributesKeyForKtElement
 import org.jetbrains.kotlin.idea.base.resources.KotlinBundle
 import org.jetbrains.kotlin.idea.highlighter.KotlinHighlightingColors
 import org.jetbrains.kotlin.idea.highlighting.parameterInfo.KotlinIdeDescriptorRendererHighlightingManager
 import org.jetbrains.kotlin.idea.highlighting.parameterInfo.KotlinIdeDescriptorRendererHighlightingManager.Companion.eraseTypeParameter
 import org.jetbrains.kotlin.idea.references.KDocReference
+import org.jetbrains.kotlin.kdoc.psi.api.KDoc
 import org.jetbrains.kotlin.kdoc.psi.impl.KDocLink
 import org.jetbrains.kotlin.kdoc.psi.impl.KDocName
 import org.jetbrains.kotlin.kdoc.psi.impl.KDocSection
 import org.jetbrains.kotlin.kdoc.psi.impl.KDocTag
+import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtCallableDeclaration
 import org.jetbrains.kotlin.psi.KtDeclarationWithBody
@@ -58,7 +68,7 @@ import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtTypeParameterListOwner
 import org.jetbrains.kotlin.psi.psiUtil.findDescendantOfType
 import org.jetbrains.kotlin.psi.psiUtil.getChildrenOfType
-import org.jetbrains.kotlin.utils.addToStdlib.firstIsInstanceOrNull
+import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 
 
 object KDocRenderer {
@@ -163,7 +173,7 @@ object KDocRenderer {
         return tuneAttributesForLink(QuickDocHighlightingHelper.getAttributes(key))
     }
 
-    private fun highlightQualifiedName(qualifiedName: String, lastSegmentAttributes: TextAttributes): String {
+    private fun highlightQualifiedName(qualifiedName: String, lastSegmentAttributes: TextAttributes): @NlsSafe String {
         val linkComponents = qualifiedName.split(".")
         val qualifiedPath = linkComponents.subList(0, linkComponents.lastIndex)
         val elementName = linkComponents.last()
@@ -181,7 +191,7 @@ object KDocRenderer {
     }
 
     private fun KDocLink.getTargetElement(): PsiElement? {
-        return getChildrenOfType<KDocName>().last().references.firstIsInstanceOrNull<KDocReference>()
+        return getChildrenOfType<KDocName>().last().references.firstNotNullOfOrNull { it as? KDocReference }
             ?.resolveToElement()
     }
 
@@ -232,20 +242,49 @@ object KDocRenderer {
             sampleTags.forEach {
                 it.getSubjectLink()?.let { subjectLink ->
                     append("<p>")
-                    this@appendSamplesList.appendHyperlink(subjectLink)
-                    this@appendSamplesList.appendStyledCodeBlock(
-                        subjectLink.project,
-                        KotlinLanguage.INSTANCE,
-                        if (DumbService.isDumb(subjectLink.project))
-                            "// " + KotlinBundle.message("kdoc.comment.unresolved")
-                        else when (val target = subjectLink.getTargetElement()) {
-                            null -> "// " + KotlinBundle.message("kdoc.comment.unresolved")
-                            else -> trimCommonIndent(target.extractExampleText()).htmlEscape()
+                    val target = if (DumbService.isDumb(subjectLink.project)) null else subjectLink.getTargetElement()
+                    if (target != null) {
+                        this@appendSamplesList.appendHyperlink(subjectLink)
+                        this@appendSamplesList.appendStyledCodeBlock(
+                            subjectLink.project,
+                            KotlinLanguage.INSTANCE,
+                            trimCommonIndent(target.extractExampleText()).htmlEscape()
+                        )
+                    } else {
+                        val sampleUrl = subjectLink.findSampleUrl()
+                        if (sampleUrl != null) {
+                            this@appendSamplesList.appendExternalLink(subjectLink, sampleUrl)
+                        } else {
+                            this@appendSamplesList.appendHyperlink(subjectLink)
                         }
-                    )
+                    }
                 }
             }
         }
+    }
+
+    private fun KDocLink.findSampleUrl(): String? {
+        val providers = KDocSampleUrlProvider.EP_NAME.extensionList
+        if (providers.isEmpty()) return null
+        val documentedDeclaration = getStrictParentOfType<KDoc>()?.getOwner() ?: return null
+        val library = getContainingLibraryCoordinates() ?: return null
+        val sampleFqName = FqName(getLinkText())
+        return providers.firstNotNullOfOrNull { it.getSampleUrl(documentedDeclaration, sampleFqName, library) }
+    }
+
+    private fun PsiElement.getContainingLibraryCoordinates(): MavenCoordinates? {
+        val library = when (val module = getKaModule(project, useSiteModule = null)) {
+            is KaLibrarySourceModule -> module.binaryLibrary.openapiLibrary
+            is KaLibraryModule -> module.openapiLibrary
+            else -> null
+        }
+        return library?.getMavenCoordinates()
+    }
+
+    private fun StringBuilder.appendExternalLink(kDocLink: KDocLink, url: String) {
+        val linkText = kDocLink.getLinkText()
+        val label = highlightQualifiedName(linkText, getTargetLinkElementAttributes(element = null))
+        HtmlChunk.link(url, HtmlChunk.tag("code").addRaw(label)).appendTo(this)
     }
 
     private fun StringBuilder.appendSeeAlso(seeTags: Sequence<KDocTag>) {
@@ -469,7 +508,7 @@ object KDocRenderer {
                         } else {
                             comment.findDescendantOfType<KDocName> { it.text == label }
                                 ?.references
-                                ?.firstIsInstanceOrNull<KDocReference>()
+                                ?.firstNotNullOfOrNull { it as? KDocReference }
                                 ?.resolveToElement()
                                 ?.let { resolvedLinkElement ->
                                     DocumentationManagerUtil.createHyperlink(
@@ -516,12 +555,17 @@ object KDocRenderer {
                 MarkdownTokenTypes.EXCLAMATION_MARK,
                 GFMTokenTypes.CHECK_BOX,
                 GFMTokenTypes.GFM_AUTOLINK,
-                GFMTokenTypes.DOLLAR -> {
+                GFMTokenTypes.DOLLAR,
+                GFMTokenTypes.EQUALS -> {
                     sb.append(nodeText)
                 }
 
                 MarkdownTokenTypes.EOL -> {
                     sb.append(" ")
+                }
+
+                MarkdownTokenTypes.HARD_LINE_BREAK -> {
+                    sb.append("<br>")
                 }
 
                 MarkdownTokenTypes.HTML_TAG,

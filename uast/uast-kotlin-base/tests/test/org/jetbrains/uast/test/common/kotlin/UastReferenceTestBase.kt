@@ -17,13 +17,14 @@ import com.intellij.psi.registerUastReferenceProvider
 import com.intellij.psi.uastInjectionHostReferenceProvider
 import com.intellij.psi.util.PropertyUtil
 import com.intellij.testFramework.fixtures.JavaCodeInsightTestFixture
-import junit.framework.TestCase
+import com.intellij.testFramework.runInEdtAndWait
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 import org.jetbrains.uast.UCallExpression
 import org.jetbrains.uast.UExpression
 import org.jetbrains.uast.UPolyadicExpression
 import org.jetbrains.uast.evaluateString
 import org.jetbrains.uast.toUElementOfType
+import org.junit.jupiter.api.Assertions
 import kotlin.test.fail
 
 interface UastReferenceTestBase {
@@ -76,7 +77,9 @@ interface UastReferenceTestBase {
                 """.trimIndent()
             )
 
-            myFixture.renameElementAtCaret("myRenamedField")
+            runInEdtAndWait {
+                rename(myFixture, "myRenamedField")
+            }
 
             myFixture.checkResult(
                 """
@@ -103,7 +106,7 @@ interface UastReferenceTestBase {
 
             override fun handleElementRename(newElementName: String): PsiElement {
                 val resolved = resolve()
-                TestCase.assertNotNull(resolved)
+                Assertions.assertNotNull(resolved)
 
                 return super.handleElementRename(newElementName)
             }
@@ -114,14 +117,14 @@ interface UastReferenceTestBase {
                 registrar.registerUastReferenceProvider(
                     injectionHostUExpression().inCall(callExpression().constructor("Test")),
                     uastInjectionHostReferenceProvider { uExpression, psiInjectionHost ->
-                        TestCase.assertTrue(psiInjectionHost is KtStringTemplateExpression)
-                        TestCase.assertTrue(uExpression is UPolyadicExpression)
-                        TestCase.assertEquals("hello", uExpression.evaluateString())
+                        Assertions.assertTrue(psiInjectionHost is KtStringTemplateExpression)
+                        Assertions.assertTrue(uExpression is UPolyadicExpression)
+                        Assertions.assertEquals("hello", uExpression.evaluateString())
 
                         val resolved = (uExpression.uastParent as? UCallExpression)?.resolve()
-                        TestCase.assertNotNull(resolved)
-                        TestCase.assertTrue(resolved!!.isConstructor)
-                        TestCase.assertEquals("Test", resolved.name)
+                        Assertions.assertNotNull(resolved)
+                        Assertions.assertTrue(resolved!!.isConstructor)
+                        Assertions.assertEquals("Test", resolved.name)
 
                         arrayOf(ClassReference(resolved.name, psiInjectionHost))
                     }
@@ -141,7 +144,9 @@ interface UastReferenceTestBase {
                 """.trimIndent()
             )
 
-            myFixture.renameElementAtCaret("Greeting")
+            runInEdtAndWait {
+                rename(myFixture, "Greeting")
+            }
 
             myFixture.checkResult(
                 """
@@ -153,6 +158,11 @@ interface UastReferenceTestBase {
         } finally {
             Disposer.dispose(myDisposable)
         }
+    }
+
+    /** Renames the element at the caret to [newName]; a subclass renames with another engine. */
+    fun rename(myFixture: JavaCodeInsightTestFixture, newName: String) {
+        myFixture.renameElementAtCaret(newName)
     }
 
     private fun registerReferenceContributor(disposable: Disposable, clazz: Class<out PsiReferenceContributor>) {

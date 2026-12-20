@@ -16,13 +16,16 @@ import org.jetbrains.kotlin.analysis.api.diagnostics.KaDiagnosticWithPsi
 import org.jetbrains.kotlin.idea.base.psi.imports.addImport
 import org.jetbrains.kotlin.j2k.PostProcessingTarget.MultipleFilesPostProcessingTarget
 import org.jetbrains.kotlin.j2k.PostProcessingTarget.PieceOfCodePostProcessingTarget
+import org.jetbrains.kotlin.j2k.postProcessings.ConvertToStringTemplateProcessing
 import org.jetbrains.kotlin.j2k.postProcessings.FormatCodeProcessing
 import org.jetbrains.kotlin.j2k.postProcessings.K2ConvertGettersAndSettersToPropertyProcessing
 import org.jetbrains.kotlin.j2k.postProcessings.K2ShortenReferenceProcessing
 import org.jetbrains.kotlin.j2k.postProcessings.MergePropertyWithConstructorParameterProcessing
 import org.jetbrains.kotlin.j2k.postProcessings.OptimizeImportsProcessing
+import org.jetbrains.kotlin.j2k.postProcessings.RemoveExplicitLambdaParameterTypesProcessing
 import org.jetbrains.kotlin.j2k.postProcessings.RemoveExplicitPropertyTypeProcessing
 import org.jetbrains.kotlin.j2k.postProcessings.RemoveRedundantEmptyLinesProcessing
+import org.jetbrains.kotlin.j2k.postProcessings.RemoveRedundantSamConstructorsProcessing
 import org.jetbrains.kotlin.j2k.postProcessings.argumentTypeMismatchProcessing
 import org.jetbrains.kotlin.j2k.postProcessings.assignmentTypeMismatchProcessing
 import org.jetbrains.kotlin.j2k.postProcessings.initializerTypeMismatchProcessing
@@ -165,6 +168,16 @@ private val processings: List<NamedPostProcessingGroup> = listOf(
     ),
 
     NamedPostProcessingGroup(
+        KotlinJ2kBundle.message("processing.step.removing.redundant.sam.constructors"),
+        listOf(RemoveRedundantSamConstructorsProcessing())
+    ),
+
+    NamedPostProcessingGroup(
+        KotlinJ2kBundle.message("processing.step.removing.redundant.lambda.parameter.types"),
+        listOf(RemoveExplicitLambdaParameterTypesProcessing())
+    ),
+
+    NamedPostProcessingGroup(
         KotlinJ2kBundle.message("processing.step.optimizing.imports"),
         listOf(
             @Suppress("UNCHECKED_CAST")
@@ -181,6 +194,7 @@ private val processings: List<NamedPostProcessingGroup> = listOf(
     NamedPostProcessingGroup(
         KotlinJ2kBundle.message("processing.step.formatting"),
         listOf(
+            ConvertToStringTemplateProcessing(),
             FormatCodeProcessing()
         )
     )

@@ -85,7 +85,6 @@ import org.jetbrains.kotlin.psi.psiUtil.getChildrenOfType
 import org.jetbrains.kotlin.psi.psiUtil.getPossiblyQualifiedCallExpression
 import org.jetbrains.kotlin.psi.psiUtil.startOffset
 import org.jetbrains.kotlin.resolve.ImportPath
-import org.jetbrains.kotlin.utils.addToStdlib.cast
 
 class KotlinBuildScriptManipulator(
     override val scriptFile: KtFile,
@@ -441,7 +440,7 @@ class KotlinBuildScriptManipulator(
 
     private fun KtExpression.getOrCreateBlock(): KtBlockExpression? = when (this) {
         is KtCallExpression -> getBlock() ?: addBlock()
-        is KtReferenceExpression -> replace(KtPsiFactory(project).createExpression("$text {\n}")).cast<KtCallExpression>().getBlock()
+        is KtReferenceExpression -> (replace(KtPsiFactory(project).createExpression("$text {\n}")) as KtCallExpression).getBlock()
         is KtProperty -> delegateExpressionOrInitializer?.getOrCreateBlock()
         else -> error("Impossible create block for $this")
     }
@@ -450,8 +449,7 @@ class KotlinBuildScriptManipulator(
         KtPsiFactory(project).createEmptyBody(), this
     ) as? KtBlockExpression
 
-    private fun KtBlockExpression.createTargetSourceSet(moduleName: String) = addExpressionIfMissing("getByName(\"$moduleName\") {\n}")
-        .cast<KtCallExpression>()
+    private fun KtBlockExpression.createTargetSourceSet(moduleName: String) = (addExpressionIfMissing("getByName(\"$moduleName\") {\n}") as KtCallExpression)
         .getBlock()
 
     override fun addFoojayPlugin(changedFiles: ChangedConfiguratorFiles, foojayVersion: String) {
@@ -847,7 +845,22 @@ class KotlinBuildScriptManipulator(
         state: LanguageFeature.State,
         forTests: Boolean
     ): PsiElement? {
+        val kotlinVersion = getKotlinVersion()
+        val featureArgumentString = feature.buildArgumentString(state, kotlinVersion)
+        val parameterName = "freeCompilerArgs"
+        val replaceIt: KtExpression.(String?, Boolean) -> PsiElement = { _, _ ->
+            replaceLanguageFeature(feature, state, kotlinVersion)
+            // If we had a `.add(...)` call with a single argument, replace it with `.addAll(...)` for multiple arguments
+            replaceCallee(from = "add", to = "addAll")
+            this
+        }
+
         if (usesNewMultiplatform()) {
+            if (kotlinVersionIsEqualOrHigher(major = 2, minor = 0, patch = 0, this, kotlinVersion)) {
+                val compilerOptionsBlock = getKotlinBlock()?.findOrCreateBlock(COMPILER_OPTIONS) ?: return null
+                val compilerOption = getCompilerOption(parameterName, "listOf(\"$featureArgumentString\")")
+                return replaceOrAddCompilerOption(compilerOptionsBlock, parameterName, compilerOption, replaceIt)
+            }
             state.assertApplicableInMultiplatform()
             return getKotlinBlock()
                 ?.findOrCreateBlock("sourceSets")
@@ -855,20 +868,13 @@ class KotlinBuildScriptManipulator(
                 ?.addExpressionIfMissing("languageSettings.enableLanguageFeature(\"${feature.name}\")")
         }
 
-        val kotlinVersion = getKotlinVersion()
-        val featureArgumentString = feature.buildArgumentString(state, kotlinVersion)
-        val parameterName = "freeCompilerArgs"
         val parameterNameAndValueExpression = psiFactory.createExpression("$parameterName = listOf(\"$featureArgumentString\")")
         return addOrReplaceKotlinTaskParameter(
             parameterName,
             parameterNameAndValueExpression,
-            forTests
-        ) { _, _ ->
-            replaceLanguageFeature(feature, state, kotlinVersion)
-            // If we had a `.add(...)` call with a single argument, replace it with `.addAll(...)` for multiple arguments
-            replaceCallee(from = "add", to = "addAll")
-            this
-        }
+            forTests,
+            replaceIt = replaceIt,
+        )
     }
 
     /**
@@ -1141,7 +1147,7 @@ class KotlinBuildScriptManipulator(
         return psiFactory.createExpression("$name {\n}")
             .let { if (first) addAfter(it, null) else add(it) }
             ?.apply { addNewLinesIfNeeded() }
-            ?.cast<KtCallExpression>()
+            ?.let { it as KtCallExpression }
             ?.getBlock()
     }
 

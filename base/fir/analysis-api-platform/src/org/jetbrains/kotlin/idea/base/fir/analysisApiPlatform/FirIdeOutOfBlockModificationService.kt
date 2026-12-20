@@ -10,16 +10,21 @@ import com.intellij.openapi.components.Service
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.util.registry.Registry
+import com.intellij.psi.PsiClassInitializer
+import com.intellij.psi.PsiCodeBlock
 import com.intellij.psi.PsiDirectory
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
+import com.intellij.psi.PsiJavaFile
 import com.intellij.psi.PsiLanguageInjectionHost
+import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiTreeChangeEvent
 import com.intellij.psi.impl.PsiModificationTrackerImpl
 import com.intellij.psi.impl.PsiTreeChangeEventImpl
 import com.intellij.psi.impl.PsiTreeChangeEventImpl.PsiEventType
 import com.intellij.psi.impl.PsiTreeChangePreprocessor
 import com.intellij.psi.impl.source.tree.injected.InjectedLanguageUtilBase
+import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.util.parentOfType
 import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.kotlin.analysis.api.platform.KotlinAnalysisInWriteActionListener
@@ -173,7 +178,8 @@ class FirIdeOutOfBlockModificationService(private val project: Project) : Dispos
 
         // No reasons to invalidate injected documents before an actual replacement.
         if (eventCode != PsiEventType.BEFORE_CHILD_REPLACEMENT) {
-            if (isInjectionChange(rootElement)) {
+            val el = event.child?.takeUnless { eventCode == PsiEventType.CHILD_REMOVED } ?: rootElement
+            if (isInjectionChange(el)) {
                 // Finding the exact `KtFile` for the injection is expensive and can lead to freezes (see KTIJ-36275). A global modification
                 // event can be published without a `KtFile`/`KaModule`. Since changes in injected files should be rare, such an event
                 // should be fine performance-wise.
@@ -187,7 +193,7 @@ class FirIdeOutOfBlockModificationService(private val project: Project) : Dispos
             return true
         }
 
-        return false
+        return rootElement.isInJavaMethodBody()
     }
 
     private fun processElementModification(
@@ -228,14 +234,18 @@ class FirIdeOutOfBlockModificationService(private val project: Project) : Dispos
     }
 
     private fun isInjectionChange(rootElement: PsiElement): Boolean {
+        if (rootElement is PsiFile) return false
         // check if the change is inside some possibly injected file, e.g., inside a string literal
-        val injectionHost = rootElement.parentOfType<PsiLanguageInjectionHost>()
+        val injectionHost = rootElement.parentOfType<PsiLanguageInjectionHost>(withSelf = true)
+            ?: PsiTreeUtil.getChildOfType(rootElement, PsiLanguageInjectionHost::class.java)
         if (injectionHost == null) {
             return false
         }
 
+        val hostPsiFile = rootElement.containingFile ?: return false
+
         @Suppress("DEPRECATION") // there is no other injection API to do this
-        val injectedDocuments = InjectedLanguageUtilBase.getCachedInjectedDocuments(rootElement.containingFile)
+        val injectedDocuments = InjectedLanguageUtilBase.getCachedInjectedDocuments(hostPsiFile)
         if (injectedDocuments.isEmpty()) return false
 
         // Compute the text range once since it's not necessarily cached and can cause performance issues if repeatedly accessed (see
@@ -247,6 +257,13 @@ class FirIdeOutOfBlockModificationService(private val project: Project) : Dispos
 
     private fun DocumentWindow.containsInjectionAt(textRange: TextRange): Boolean =
         this.hostRanges.any { textRange.intersects(it) }
+
+    private fun PsiElement.isInJavaMethodBody(): Boolean {
+        if (containingFile !is PsiJavaFile) return false
+        val body = PsiTreeUtil.getTopmostParentOfType(this, PsiCodeBlock::class.java) ?: this as? PsiCodeBlock ?: return false
+        val owner = body.parent
+        return owner is PsiMethod || owner is PsiClassInitializer
+    }
 
     private fun publishGlobalModificationEvent() {
         // We should only invalidate source module content here because global PSI tree changes have no effect on binary modules.
