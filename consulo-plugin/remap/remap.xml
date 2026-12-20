@@ -5,6 +5,7 @@
     <classes>
         <!-- upstream classes in packages of the compiler jar (split packages), by consulo-plugin/tools/genservices.py -->
         <!-- genservices:splitpackages:begin -->
+        <rule from="org.jetbrains.kotlin.psi.NotNullableUserDataProperty" to="org.jetbrains.kotlin.psi.plugin.NotNullableUserDataProperty"/>
         <rule from="org.jetbrains.kotlin.util.AbstractKotlinBundle" to="org.jetbrains.kotlin.util.plugin.AbstractKotlinBundle"/>
         <rule from="org.jetbrains.kotlin.util.CollectionUtilsKt$cycle$1" to="org.jetbrains.kotlin.util.plugin.CollectionUtilsKt$cycle$1"/>
         <rule from="org.jetbrains.kotlin.util.CollectionUtilsKt$takeWhileInclusive$1" to="org.jetbrains.kotlin.util.plugin.CollectionUtilsKt$takeWhileInclusive$1"/>
@@ -32,10 +33,10 @@
                 <aload index="1"/>
                 <aload index="2"/>
                 <invokestatic owner="consulo.kotlin.compat.find.FindCompat" name="toProcessor"
-                              desc="(Ljava/util/function/Predicate;)Lconsulo/application/util/function/Processor;"/>
+                              desc="(Ljava/util/function/Predicate;)Lconsulo/kotlin/compat/function/Processor;"/>
                 <aload index="3"/>
                 <invokevirtual owner="org.jetbrains.kotlin.idea.base.searching.usages.handlers.KotlinFindUsagesHandler" name="processElementUsages"
-                               desc="(Lconsulo/language/psi/PsiElement;Lconsulo/application/util/function/Processor;Lconsulo/find/FindUsagesOptions;)Z"/>
+                               desc="(Lconsulo/language/psi/PsiElement;Lconsulo/kotlin/compat/function/Processor;Lconsulo/find/FindUsagesOptions;)Z"/>
                 <ireturn/>
             </addMethod>
         </class>
@@ -46,10 +47,10 @@
                 <aload index="1"/>
                 <aload index="2"/>
                 <invokestatic owner="consulo.kotlin.compat.find.FindCompat" name="toProcessor"
-                              desc="(Ljava/util/function/Predicate;)Lconsulo/application/util/function/Processor;"/>
+                              desc="(Ljava/util/function/Predicate;)Lconsulo/kotlin/compat/function/Processor;"/>
                 <aload index="3"/>
                 <invokevirtual owner="org.jetbrains.kotlin.idea.base.searching.usages.handlers.DelegatingFindMemberUsagesHandler" name="processElementUsages"
-                               desc="(Lconsulo/language/psi/PsiElement;Lconsulo/application/util/function/Processor;Lconsulo/find/FindUsagesOptions;)Z"/>
+                               desc="(Lconsulo/language/psi/PsiElement;Lconsulo/kotlin/compat/function/Processor;Lconsulo/find/FindUsagesOptions;)Z"/>
                 <ireturn/>
             </addMethod>
         </class>
@@ -331,7 +332,6 @@
             <binding impl="org.jetbrains.kotlin.idea.base.analysisApiPlatform.IdeKotlinDeclarationProviderFactory" api="org.jetbrains.kotlin.analysis.api.platform.declarations.KotlinDeclarationProviderFactory" scope="PROJECT" type="service"/>
             <binding impl="org.jetbrains.kotlin.idea.base.analysisApiPlatform.IdeKotlinDeclarationProviderMerger" api="org.jetbrains.kotlin.analysis.api.platform.declarations.KotlinDeclarationProviderMerger" scope="PROJECT" type="service"/>
             <binding impl="org.jetbrains.kotlin.idea.base.analysisApiPlatform.IdeKotlinModulePackageNamesProvider" api="org.jetbrains.kotlin.idea.base.analysisApiPlatform.KotlinModulePackageNamesProvider" scope="PROJECT" type="service"/>
-            <binding impl="org.jetbrains.kotlin.idea.base.analysisApiPlatform.IdeKotlinPackagePartProviderFactory" api="org.jetbrains.kotlin.analysis.api.platform.packages.KotlinPackagePartProviderFactory" scope="PROJECT" type="service"/>
             <binding impl="org.jetbrains.kotlin.idea.base.analysisApiPlatform.IdeKotlinPackageProviderFactory" api="org.jetbrains.kotlin.analysis.api.platform.packages.KotlinPackageProviderFactory" scope="PROJECT" type="service"/>
             <binding impl="org.jetbrains.kotlin.idea.base.analysisApiPlatform.IdeKotlinPackageProviderMerger" api="org.jetbrains.kotlin.analysis.api.platform.packages.KotlinPackageProviderMerger" scope="PROJECT" type="service"/>
             <binding impl="org.jetbrains.kotlin.idea.base.fir.analysisApiPlatform.FirIdeKotlinModificationTrackerFactory" api="org.jetbrains.kotlin.analysis.api.platform.modification.KotlinModificationTrackerFactory" scope="PROJECT" type="service"/>
@@ -416,6 +416,9 @@
             <binding impl="org.jetbrains.kotlin.idea.stubindex.KotlinScriptFqnIndex" api="consulo.language.psi.stub.StubIndexExtension" scope="APPLICATION"/>
             <binding impl="org.jetbrains.kotlin.idea.stubindex.KotlinSubclassObjectNameIndex" api="consulo.language.psi.stub.StubIndexExtension" scope="APPLICATION"/>
             <binding impl="org.jetbrains.kotlin.idea.stubindex.KotlinSuperClassIndex" api="consulo.language.psi.stub.StubIndexExtension" scope="APPLICATION"/>
+            <binding impl="org.jetbrains.kotlin.idea.stubindex.KotlinTopLevelCallableDeclarationFqNameIndex" api="consulo.language.psi.stub.StubIndexExtension" scope="APPLICATION"/>
+            <binding impl="org.jetbrains.kotlin.idea.stubindex.KotlinTopLevelClassLikeDeclarationFqNameIndex" api="consulo.language.psi.stub.StubIndexExtension" scope="APPLICATION"/>
+            <binding impl="org.jetbrains.kotlin.idea.stubindex.KotlinTopLevelDestructuringDeclarationEntryFqNameIndex" api="consulo.language.psi.stub.StubIndexExtension" scope="APPLICATION"/>
             <binding impl="org.jetbrains.kotlin.idea.stubindex.KotlinTopLevelExpectFunctionFqNameIndex" api="consulo.language.psi.stub.StubIndexExtension" scope="APPLICATION"/>
             <binding impl="org.jetbrains.kotlin.idea.stubindex.KotlinTopLevelExpectPropertyFqNameIndex" api="consulo.language.psi.stub.StubIndexExtension" scope="APPLICATION"/>
             <binding impl="org.jetbrains.kotlin.idea.stubindex.KotlinTopLevelExtensionsByReceiverTypeIndex" api="consulo.language.psi.stub.StubIndexExtension" scope="APPLICATION"/>
@@ -425,10 +428,8 @@
             <binding impl="org.jetbrains.kotlin.idea.stubindex.KotlinTypeAliasShortNameIndex" api="consulo.language.psi.stub.StubIndexExtension" scope="APPLICATION"/>
             <binding impl="org.jetbrains.kotlin.idea.vfilefinder.KotlinBuiltInsMetadataIndex" api="consulo.language.psi.stub.FileBasedIndexExtension" scope="APPLICATION"/>
             <binding impl="org.jetbrains.kotlin.idea.vfilefinder.KotlinClassFileIndex" api="consulo.language.psi.stub.FileBasedIndexExtension" scope="APPLICATION"/>
-            <binding impl="org.jetbrains.kotlin.idea.vfilefinder.KotlinJvmModuleAnnotationsIndex" api="consulo.language.psi.stub.FileBasedIndexExtension" scope="APPLICATION"/>
             <binding impl="org.jetbrains.kotlin.idea.vfilefinder.KotlinMetadataFileIndex" api="consulo.language.psi.stub.FileBasedIndexExtension" scope="APPLICATION"/>
             <binding impl="org.jetbrains.kotlin.idea.vfilefinder.KotlinMetadataFilePackageIndex" api="consulo.language.psi.stub.FileBasedIndexExtension" scope="APPLICATION"/>
-            <binding impl="org.jetbrains.kotlin.idea.vfilefinder.KotlinModuleMappingIndex" api="consulo.language.psi.stub.FileBasedIndexExtension" scope="APPLICATION"/>
             <binding impl="org.jetbrains.kotlin.idea.vfilefinder.KotlinPartialPackageNamesIndex" api="consulo.language.psi.stub.FileBasedIndexExtension" scope="APPLICATION"/>
             <binding impl="org.jetbrains.kotlin.idea.vfilefinder.KotlinStdlibIndex" api="consulo.language.psi.stub.FileBasedIndexExtension" scope="APPLICATION"/>
             <binding impl="org.jetbrains.kotlin.idea.base.analysisApiPlatform.IdeKotlinModulePackageNamesProvider$ModificationEventListener" api="org.jetbrains.kotlin.analysis.api.platform.modification.KotlinModificationEventListener" scope="PROJECT" type="topic"/>

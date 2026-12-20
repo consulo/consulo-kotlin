@@ -34,6 +34,11 @@ public class ConsuloBuiltinsVirtualFileProvider extends BuiltinsVirtualFileProvi
     }
 
     @Override
+    public boolean isBuiltinVirtualFile(VirtualFile file) {
+        return getBuiltinVirtualFiles().contains(file);
+    }
+
+    @Override
     public GlobalSearchScope createBuiltinsScope(Project project) {
         return new DelegatingGlobalSearchScope(GlobalSearchScope.filesScope(project, getBuiltinVirtualFiles())) {
             @Override

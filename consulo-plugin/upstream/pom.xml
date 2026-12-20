@@ -257,7 +257,6 @@
                                         <include>org/jetbrains/kotlin/idea/base/analysis/KotlinIdeInjectedFilesAnalysisPromoter.kt</include>
                                         <include>org/jetbrains/kotlin/idea/base/analysis/KotlinK2CodeFragmentUtils.kt</include>
                                         <include>org/jetbrains/kotlin/idea/base/analysis/RootPrefixUtils.kt</include>
-                                        <include>org/jetbrains/kotlin/idea/caches/resolve/IDEPackagePartProvider.kt</include>
                                         <include>org/jetbrains/kotlin/idea/findUsages/KotlinFindUsagesSupport.kt</include>
                                         <include>org/jetbrains/kotlin/idea/search/ExpectActualSupport.kt</include>
                                         <include>org/jetbrains/kotlin/idea/search/ExpectActualUtils.kt</include>
@@ -294,8 +293,8 @@
                                         <include>org/jetbrains/kotlin/idea/base/analysisApiPlatform/IdeKotlinAnnotationsResolverFactory.kt</include>
                                         <include>org/jetbrains/kotlin/idea/base/analysisApiPlatform/IdeKotlinDeclarationProviderFactory.kt</include>
                                         <include>org/jetbrains/kotlin/idea/base/analysisApiPlatform/IdeKotlinModulePackageNamesProvider.kt</include>
-                                        <include>org/jetbrains/kotlin/idea/base/analysisApiPlatform/IdeKotlinPackagePartProviderFactory.kt</include>
                                         <include>org/jetbrains/kotlin/idea/base/analysisApiPlatform/IdeKotlinPackageProviderFactory.kt</include>
+                                        <include>org/jetbrains/kotlin/idea/base/analysisApiPlatform/KotlinMayHaveDeclarationService.kt</include>
                                         <include>org/jetbrains/kotlin/idea/references/impl/KaBaseArrayAccessReference.kt</include>
                                         <include>org/jetbrains/kotlin/idea/references/impl/KaBaseCollectionLiteralReference.kt</include>
                                         <include>org/jetbrains/kotlin/idea/references/impl/KaBaseConstructorDelegationReference.kt</include>
@@ -352,6 +351,7 @@
                                         <include>org/jetbrains/kotlin/idea/util/AnnotationModificationUtils.kt</include>
                                         <include>org/jetbrains/kotlin/idea/util/ClassImportFilter.kt</include>
                                         <include>org/jetbrains/kotlin/idea/util/CommentSaver.kt</include>
+                                        <include>org/jetbrains/kotlin/idea/util/symbolRenderingUtils.kt</include>
                                     </includes>
                                 </resource>
                                 <resource>
@@ -391,6 +391,9 @@
                                         <include>org/jetbrains/kotlin/idea/stubindex/KotlinStringStubIndexHelper.kt</include>
                                         <include>org/jetbrains/kotlin/idea/stubindex/KotlinSubclassObjectNameIndex.kt</include>
                                         <include>org/jetbrains/kotlin/idea/stubindex/KotlinSuperClassIndex.kt</include>
+                                        <include>org/jetbrains/kotlin/idea/stubindex/KotlinTopLevelCallableDeclarationFqNameIndex.kt</include>
+                                        <include>org/jetbrains/kotlin/idea/stubindex/KotlinTopLevelClassLikeDeclarationFqNameIndex.kt</include>
+                                        <include>org/jetbrains/kotlin/idea/stubindex/KotlinTopLevelDestructuringDeclarationEntryFqNameIndex.kt</include>
                                         <include>org/jetbrains/kotlin/idea/stubindex/KotlinTopLevelExpectFunctionFqNameIndex.kt</include>
                                         <include>org/jetbrains/kotlin/idea/stubindex/KotlinTopLevelExpectPropertyFqNameIndex.kt</include>
                                         <include>org/jetbrains/kotlin/idea/stubindex/KotlinTopLevelExtensionsByReceiverTypeIndex.kt</include>
@@ -399,11 +402,9 @@
                                         <include>org/jetbrains/kotlin/idea/stubindex/KotlinTypeAliasByExpansionShortNameIndex.kt</include>
                                         <include>org/jetbrains/kotlin/idea/stubindex/KotlinTypeAliasShortNameIndex.kt</include>
                                         <include>org/jetbrains/kotlin/idea/vfilefinder/KotlinBuiltInsMetadataIndex.kt</include>
-                                        <include>org/jetbrains/kotlin/idea/vfilefinder/KotlinJvmModuleAnnotationsIndex.kt</include>
                                         <include>org/jetbrains/kotlin/idea/vfilefinder/KotlinMetadataFileIndex.kt</include>
                                         <include>org/jetbrains/kotlin/idea/vfilefinder/KotlinMetadataFileIndexBase.kt</include>
                                         <include>org/jetbrains/kotlin/idea/vfilefinder/KotlinMetadataFilePackageIndex.kt</include>
-                                        <include>org/jetbrains/kotlin/idea/vfilefinder/KotlinModuleMappingIndex.kt</include>
                                         <include>org/jetbrains/kotlin/idea/vfilefinder/KotlinPartialPackageNamesIndex.kt</include>
                                         <include>org/jetbrains/kotlin/idea/vfilefinder/KotlinStdlibIndex.kt</include>
                                     </includes>
@@ -444,6 +445,7 @@
                                         <include>org/jetbrains/kotlin/idea/base/psi/PsiLinesUtils.kt</include>
                                         <include>org/jetbrains/kotlin/idea/base/psi/TextRangeUtils.kt</include>
                                         <include>org/jetbrains/kotlin/idea/base/psi/extensions/ImplementationDetailClassNameCheckerProvider.kt</include>
+                                        <include>org/jetbrains/kotlin/psi/NotNullableUserDataProperty.kt</include>
                                     </includes>
                                 </resource>
                                 <resource>
@@ -504,7 +506,6 @@
                                         <include>org/jetbrains/kotlin/idea/core/overrideImplement/KtClassMember.kt</include>
                                         <include>org/jetbrains/kotlin/idea/core/overrideImplement/KtGenerateMembersHandler.kt</include>
                                         <include>org/jetbrains/kotlin/idea/core/overrideImplement/KtImplementMembersHandler.kt</include>
-                                        <include>org/jetbrains/kotlin/idea/core/overrideImplement/KtMemberTextRendererHelper.kt</include>
                                         <include>org/jetbrains/kotlin/idea/core/overrideImplement/KtOverrideMembersHandler.kt</include>
                                         <include>org/jetbrains/kotlin/idea/core/overrideImplement/MemberGenerateMode.kt</include>
                                     </includes>
