@@ -36,7 +36,6 @@ EXTENSION_POINTS = {
     'com.intellij.highlightVisitor': ('consulo.language.editor.rawHighlight.HighlightVisitorFactory', 'PROJECT'),
     'com.intellij.highlightRangeExtension': ('consulo.language.editor.HighlightRangeExtension', 'APPLICATION'),
     'com.intellij.lang.formatter': ('consulo.language.codeStyle.FormattingModelBuilder', 'APPLICATION'),
-    'com.intellij.langCodeStyleSettingsProvider': ('consulo.language.codeStyle.setting.LanguageCodeStyleSettingsProvider', 'APPLICATION'),
     'com.intellij.preFormatProcessor': ('consulo.language.codeStyle.PreFormatProcessor', 'APPLICATION'),
     # query executors: Consulo's extension API is a marker interface over QueryExecutor, which the implementation gets
     # (its processQuery comes from consulo.kotlin.compat.search.QueryExecutorBase)

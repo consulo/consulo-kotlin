@@ -1,0 +1,130 @@
+action.add.alias.imports:
+    text: Add Alias Imports
+imports.all.other:
+    text: all other imports
+imports.all.other.aliases:
+    text: all alias imports
+imports.with.subpackages:
+    text: '{0} (with subpackages)'
+kdoc.formatting.is.disabled:
+    text: The formatting of KDoc is disabled
+label.package:
+    text: 'Package, for example java.util.* or java.util.** with its subpackages:'
+option.align.in.columns.case.branch:
+    text: 'Align ''when'' branches in columns'
+option.allow.trailing.comma:
+    text: Use trailing comma
+option.allow.trailing.comma.collection.literal.expression:
+    text: Collection literal expression
+option.allow.trailing.comma.context.receiver.list:
+    text: Context receiver list
+option.allow.trailing.comma.destructuring.declaration:
+    text: Destructuring declaration
+option.allow.trailing.comma.function.literal:
+    text: Function literal
+option.allow.trailing.comma.indices:
+    text: Indices
+option.allow.trailing.comma.type.argument.list:
+    text: Type argument list
+option.allow.trailing.comma.type.parameter.list:
+    text: Type parameter list
+option.allow.trailing.comma.value.argument.list:
+    text: Value argument list
+option.allow.trailing.comma.value.parameter.list:
+    text: Value parameter list
+option.allow.trailing.comma.when.entry:
+    text: When entry
+option.blank.lines.around.block.when.branches:
+    text: 'Around ''when'' branches with braces'
+option.blank.lines.before.declaration.with.comment.or.annotation.on.separate.line:
+    text: Before declaration with comment or annotation
+option.continuation.indent:
+    text: Use continuation indent
+option.continuation.indent.in.context.parameter.lists:
+    text: Use continuation indent in context parameters
+option.continuation.indent.in.if.conditions:
+    text: Use continuation indent in conditions
+option.enable.kdoc.formatting:
+    text: Enable KDoc formatting
+option.import.nested.classes:
+    text: Insert imports for nested classes
+option.indent.before.arrow.on.new.line:
+    text: 'Indent before ''->'' on new line'
+option.insert.whitespaces.in.simple.one.line.method:
+    text: In simple one line methods
+option.kdoc.preserve.line.feeds:
+    text: Preserve line feeds
+option.lbrace.on.next.line:
+    text: Put left brace on new line
+option.line.break.after.multiline.when.entry:
+    text: New line after multiline entry
+option.name.count.to.use.star.import:
+    text: 'Use import with ''*'' when at least so many names are used'
+option.packages.import.layout:
+    text: Import layout
+option.packages.to.use.star.imports:
+    text: 'Packages to use import with ''*'''
+option.space.after.context.parameter.list.in.function.type:
+    text: After context parameter list in function type
+option.space.after.extend.colon:
+    text: After colon in new type definition
+option.space.after.type.colon:
+    text: After colon, before declaration type
+option.space.around.elvis:
+    text: 'Elvis operator (?:)'
+option.space.around.function.type.arrow:
+    text: Around arrow in function types
+option.space.around.range:
+    text: 'Range operators (.., ..<)'
+option.space.around.when.arrow:
+    text: 'Around arrow in "when" clause'
+option.space.before.extend.colon:
+    text: Before colon in new type definition
+option.space.before.lambda.arrow:
+    text: Before lambda arrow
+option.space.before.type.colon:
+    text: Before colon, after declaration name
+option.space.before.when.parentheses:
+    text: '''when'' parentheses'
+option.wrap.comments:
+    text: Wrap at right margin
+page.imports:
+    text: Imports
+page.kdoc:
+    text: KDoc
+page.other:
+    text: Other
+section.chained.function.calls:
+    text: Chained function calls
+section.elvis.expressions:
+    text: Elvis expressions
+section.expression.body.functions:
+    text: Expression body functions
+section.function.annotations:
+    text: Function annotations
+section.function.call.arguments:
+    text: Function call arguments
+section.function.context.parameters:
+    text: Function context parameters
+section.function.declaration.parameters:
+    text: Function declaration parameters
+section.function.parentheses:
+    text: Function parentheses
+section.java.statics.and.enum.members:
+    text: Java Statics and Enum Members
+section.other:
+    text: Other
+section.property.annotations:
+    text: Property annotations
+section.property.context.parameters:
+    text: Property context parameters
+section.top.level.symbols:
+    text: Top-Level Symbols
+section.trailing.comma:
+    text: Trailing Comma
+section.when.statements:
+    text: '''when'' statements'
+title.package:
+    text: Package
+trailing.comma.is.disabled:
+    text: Trailing commas are not used

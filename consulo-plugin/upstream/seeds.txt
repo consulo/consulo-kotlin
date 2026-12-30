@@ -12,8 +12,11 @@
 --replace org/jetbrains/kotlin/idea/base/analysis/RootKindMatcherImpl.kt
 # no remote development: lookup elements are never serialized
 --replace org/jetbrains/kotlin/idea/completion/api/serialization/lookup/LookupModelConverter.kt
-# built on private parts of IntelliJ's CommonCodeStyleSettings
+# the code style is typed properties (consulo-plugin/code-style, the page is in consulo-plugin/plugin): the formatter reads them
+# through a view with the names of the upstream fields, and the common settings are the ones of the platform
+--replace org/jetbrains/kotlin/idea/core/formatter/KotlinCodeStyleSettings.java
 --replace org/jetbrains/kotlin/idea/formatter/KotlinCommonCodeStyleSettings.java
+--replace org/jetbrains/kotlin/idea/formatter/codeStyleUtils.kt
 # usage statistics are always off
 --replace org/jetbrains/kotlin/idea/statistics/compilationError/KotlinCompilationErrorFrequencyStatsCollector.kt
 # the Analysis API module of a file outside the project, an interface the declaration provider checks for
@@ -105,8 +108,7 @@ org.jetbrains.kotlin.idea.highlighting.visitor.KotlinTypeSemanticHighlightingVis
 org.jetbrains.kotlin.idea.highlighting.visitor.KotlinVariableReferenceSemanticHighlightingVisitor
 org.jetbrains.kotlin.idea.highlighting.visitor.KotlinExpressionsSmartcastHighlightingVisitor
 
-# formatter and code style (formatter/minimal): Kotlin code style settings, formatting
-org.jetbrains.kotlin.idea.formatter.KotlinLanguageCodeStyleSettingsProvider
+# formatter (formatter/minimal)
 org.jetbrains.kotlin.idea.formatter.KotlinFormattingModelBuilder
 org.jetbrains.kotlin.idea.formatter.KotlinPreFormatProcessor
 org.jetbrains.kotlin.idea.formatter.FormatCommentsProcessor

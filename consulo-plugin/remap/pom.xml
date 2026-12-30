@@ -32,6 +32,11 @@
             <artifactId>consulo.kotlin.plugin.upstream</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>consulo.kotlin.plugin.code-style</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- the platform, for the kinds of remap targets (an IntelliJ class can be a Consulo interface) -->
         <dependency>
             <groupId>consulo</groupId>

@@ -27,4 +27,7 @@ open module consulo.kotlin {
     requires consulo.logging.api;
     requires consulo.language.editor.api;
     requires consulo.language.impl;
+    requires consulo.language.code.style.api;
+    requires consulo.ui.ex.api;
+    requires consulo.base.icon.library;
 }
