@@ -22,6 +22,10 @@
         <method owner="org.jetbrains.kotlin.idea.highlighter.KotlinHighlighter" name="merge"
                 desc="(Ljava/util/Map;Ljava/util/Map;)Ljava/util/Map;"
                 target="consulo.kotlin.compat.editor.HighlighterCompat"/>
+        <!-- the implementation extends a class which is internal in Consulo -->
+        <method owner="org.jetbrains.kotlin.idea.formatter.KotlinSpacingBuilderUtil" name="createLineFeedDependentSpacing"
+                desc="(IIIZILconsulo/document/util/TextRange;Lconsulo/language/codeStyle/DependentSpacingRule;)Lconsulo/language/codeStyle/Spacing;"
+                target="org.jetbrains.kotlin.idea.formatter.ConsuloSpacing"/>
     </redirects>
 
     <modifications>
